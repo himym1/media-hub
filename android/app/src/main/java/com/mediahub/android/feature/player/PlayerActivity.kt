@@ -37,6 +37,7 @@ import com.mediahub.android.app.ProvideWindowAdaptive
 import com.mediahub.android.core.designsystem.MediaHubTheme
 import com.mediahub.android.feature.subtitles.RemoteSubtitleUiState
 import com.mediahub.android.feature.subtitles.RemoteSubtitleViewModel
+import com.mediahub.android.feature.tv.isTvDevice
 import com.mediahub.android.playback.EmbyItemTarget
 import com.mediahub.android.playback.MediaHubPlaybackService
 import com.mediahub.android.playback.PlaybackRequest
@@ -48,6 +49,7 @@ class PlayerActivity : ComponentActivity() {
     private var activeController: MediaController? = null
     private val pictureInPicture = MutableStateFlow(false)
     private lateinit var request: PlaybackRequest
+    private var tvMode: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,6 +59,7 @@ class PlayerActivity : ComponentActivity() {
             return
         }
         request = decodedRequest
+        tvMode = isTvDevice(this)
         requestedOrientation = PlayerLandscapeOrientation
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -76,6 +79,7 @@ class PlayerActivity : ComponentActivity() {
                 PlayerRoute(
                     request = request,
                     isPictureInPicture = isPictureInPicture,
+                    isTvMode = tvMode,
                     onControllerChanged = { activeController = it },
                     subtitleState = subtitleState,
                     embyItemId = embyItemId,
@@ -110,7 +114,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onUserLeaveHint() {
-        if (activeController?.isPlaying == true) enterPictureInPicture()
+        if (!tvMode && activeController?.isPlaying == true) enterPictureInPicture()
         super.onUserLeaveHint()
     }
 
@@ -167,6 +171,7 @@ class PlayerActivity : ComponentActivity() {
 private fun PlayerRoute(
     request: PlaybackRequest,
     isPictureInPicture: Boolean,
+    isTvMode: Boolean,
     onControllerChanged: (MediaController?) -> Unit,
     subtitleState: RemoteSubtitleUiState,
     embyItemId: String?,
@@ -228,6 +233,7 @@ private fun PlayerRoute(
         title = request.title,
         controller = controller,
         isPictureInPicture = isPictureInPicture,
+        isTvMode = isTvMode,
         embyItemId = embyItemId,
         mediaId = request.mediaId,
         subtitleState = subtitleState,

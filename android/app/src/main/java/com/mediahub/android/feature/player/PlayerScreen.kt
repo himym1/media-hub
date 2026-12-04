@@ -14,8 +14,11 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -51,14 +54,24 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -201,10 +214,13 @@ internal fun PlayerScreen(
     mediaId: String? = null,
     subtitleState: RemoteSubtitleUiState = RemoteSubtitleUiState(),
     subtitleActions: PlayerSubtitleActions = PlayerSubtitleActions(),
+    isTvMode: Boolean = false,
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     var controlsVisible by remember { mutableStateOf(true) }
+    var controlsFocused by remember { mutableStateOf(false) }
+    var interactionTick by remember { mutableIntStateOf(0) }
     var isLocked by remember { mutableStateOf(false) }
     var lockIndicatorVisible by remember { mutableStateOf(false) }
     var aspectRatio by remember(title, controller?.currentMediaItem?.mediaId) {
@@ -213,6 +229,8 @@ internal fun PlayerScreen(
     var speedDialogVisible by remember { mutableStateOf(false) }
     var aspectRatioDialogVisible by remember { mutableStateOf(false) }
     var trackPanelVisible by remember { mutableStateOf(false) }
+    val rootFocusRequester = remember { FocusRequester() }
+    val centerPlayFocusRequester = remember { FocusRequester() }
 
     // Edge HUD states (Subtitle-Safe)
     var gestureBrightness by remember { mutableStateOf<Float?>(null) }
@@ -220,13 +238,50 @@ internal fun PlayerScreen(
     var doubleTapFlashSide by remember { mutableStateOf<String?>(null) }
     var gestureSeekState by remember { mutableStateOf<SeekGestureState?>(null) }
 
+    val hasOpenOverlay = trackPanelVisible || speedDialogVisible || aspectRatioDialogVisible
+
+    // 电视模式下 BACK 先关闭抽屉/控制条，再次按 BACK 才退出播放器；手机无弹窗时保持原退出行为
+    BackHandler(enabled = hasOpenOverlay || (isTvMode && controlsVisible && state !is PlayerUiState.Error)) {
+        when {
+            trackPanelVisible -> trackPanelVisible = false
+            speedDialogVisible -> speedDialogVisible = false
+            aspectRatioDialogVisible -> aspectRatioDialogVisible = false
+            isTvMode && controlsVisible -> {
+                controlsVisible = false
+                controlsFocused = false
+            }
+        }
+    }
+
+    val inputModeManager = LocalInputModeManager.current
+    LaunchedEffect(isTvMode, inputModeManager) {
+        if (isTvMode) {
+            @OptIn(ExperimentalComposeUiApi::class)
+            inputModeManager.requestInputMode(InputMode.Keyboard)
+        }
+    }
+
+    // 电视模式下保持根容器与控制栏焦点一致，确保控制条隐藏时确认键/方向键依然响应
+    LaunchedEffect(isTvMode, controlsVisible, hasOpenOverlay, controlsFocused, state) {
+        if (!isTvMode || hasOpenOverlay) return@LaunchedEffect
+        if (controlsVisible && controlsFocused && state is PlayerUiState.Ready) {
+            withFrameNanos { }
+            withFrameNanos { }
+            runCatching { centerPlayFocusRequester.requestFocus() }
+        } else {
+            withFrameNanos { }
+            runCatching { rootFocusRequester.requestFocus() }
+        }
+    }
+
     // Auto-hide controls timer
-    LaunchedEffect(controlsVisible, controller?.isPlaying, isLocked, gestureSeekState, trackPanelVisible, speedDialogVisible, aspectRatioDialogVisible) {
+    LaunchedEffect(controlsVisible, controller?.isPlaying, isLocked, gestureSeekState, trackPanelVisible, speedDialogVisible, aspectRatioDialogVisible, interactionTick) {
         if (controlsVisible && !isLocked && controller?.isPlaying == true &&
             gestureSeekState == null && !trackPanelVisible && !speedDialogVisible && !aspectRatioDialogVisible
         ) {
             delay(5_000)
             controlsVisible = false
+            controlsFocused = false
         }
     }
 
@@ -260,7 +315,64 @@ internal fun PlayerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF07090E)),
+            .background(Color(0xFF07090E))
+            .focusRequester(rootFocusRequester)
+            .onPreviewKeyEvent { keyEvent ->
+                val activeController = controller ?: return@onPreviewKeyEvent false
+                val action = resolvePlayerRootDpadAction(
+                    nativeKeyCode = keyEvent.nativeKeyEvent.keyCode,
+                    controlsVisible = controlsVisible,
+                    controlsFocused = controlsFocused,
+                    hasOpenOverlay = hasOpenOverlay,
+                )
+                if (action == PlayerDpadAction.None) return@onPreviewKeyEvent false
+                if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent true
+                val isRepeat = keyEvent.nativeKeyEvent.repeatCount > 0
+                when (action) {
+                    PlayerDpadAction.TogglePlayPause -> if (!isRepeat) {
+                        activeController.playWhenReady = !activeController.playWhenReady
+                        doubleTapFlashSide = "center"
+                        controlsVisible = true
+                        interactionTick += 1
+                    }
+                    PlayerDpadAction.Play -> if (!isRepeat) {
+                        activeController.playWhenReady = true
+                        controlsVisible = true
+                        interactionTick += 1
+                    }
+                    PlayerDpadAction.Pause -> if (!isRepeat) {
+                        activeController.playWhenReady = false
+                        controlsVisible = true
+                        interactionTick += 1
+                    }
+                    PlayerDpadAction.SeekBack -> {
+                        activeController.seekBack()
+                        doubleTapFlashSide = "left"
+                        controlsVisible = true
+                        interactionTick += 1
+                    }
+                    PlayerDpadAction.SeekForward -> {
+                        activeController.seekForward()
+                        doubleTapFlashSide = "right"
+                        controlsVisible = true
+                        interactionTick += 1
+                    }
+                    PlayerDpadAction.ShowControlsAndFocus -> if (!isRepeat) {
+                        controlsVisible = true
+                        controlsFocused = true
+                        interactionTick += 1
+                    }
+                    PlayerDpadAction.OpenTrackPanel -> if (!isRepeat) {
+                        controlsVisible = true
+                        controlsFocused = false
+                        trackPanelVisible = true
+                        interactionTick += 1
+                    }
+                    PlayerDpadAction.None -> Unit
+                }
+                true
+            }
+            .focusable(enabled = isTvMode && !controlsFocused && !hasOpenOverlay),
     ) {
         // 1. Video Surface Layer
         if (controller != null) {
@@ -367,7 +479,7 @@ internal fun PlayerScreen(
         )
 
         // 6. Floating Screen Lock Button (Left Edge)
-        if (!isPictureInPicture && state is PlayerUiState.Ready && controller != null) {
+        if (!isTvMode && !isPictureInPicture && state is PlayerUiState.Ready && controller != null) {
             AnimatedVisibility(
                 visible = (controlsVisible && !isLocked) || (isLocked && lockIndicatorVisible),
                 enter = slideInHorizontally(initialOffsetX = { -it }) + fadeIn() + scaleIn(),
@@ -408,6 +520,7 @@ internal fun PlayerScreen(
             PlayerTopBar(
                 title = title,
                 aspectRatio = aspectRatio,
+                isTvMode = isTvMode,
                 onOpenAspectRatio = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     aspectRatioDialogVisible = true
@@ -426,7 +539,11 @@ internal fun PlayerScreen(
             if (controller != null) {
                 PlayerCenterControls(
                     controller = controller,
-                    onUserInteraction = { controlsVisible = true },
+                    playFocusRequester = centerPlayFocusRequester,
+                    onUserInteraction = {
+                        controlsVisible = true
+                        interactionTick += 1
+                    },
                 )
             }
         }
@@ -451,7 +568,10 @@ internal fun PlayerScreen(
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         trackPanelVisible = true
                     },
-                    onUserInteraction = { controlsVisible = true },
+                    onUserInteraction = {
+                        controlsVisible = true
+                        interactionTick += 1
+                    },
                 )
             }
         }
@@ -541,6 +661,7 @@ internal fun PlayerScreen(
                 mediaId = mediaId,
                 subtitleState = subtitleState,
                 subtitleActions = subtitleActions,
+                isTvMode = isTvMode,
                 onDismiss = { trackPanelVisible = false },
             )
         }
@@ -581,6 +702,7 @@ internal fun PlayerScreen(
 private fun PlayerTopBar(
     title: String,
     aspectRatio: PlayerAspectRatio,
+    isTvMode: Boolean,
     onOpenAspectRatio: () -> Unit,
     actions: PlayerActions,
     modifier: Modifier = Modifier,
@@ -633,21 +755,23 @@ private fun PlayerTopBar(
                 onClick = onOpenAspectRatio,
             )
 
-            PlayerIconButton(
-                imageVector = Lucide.Maximize,
-                contentDescription = "旋转屏幕",
-                onClick = actions.onToggleOrientation,
-                modifier = Modifier.size(48.dp),
-                iconSize = 18.dp,
-            )
+            if (!isTvMode) {
+                PlayerIconButton(
+                    imageVector = Lucide.Maximize,
+                    contentDescription = "旋转屏幕",
+                    onClick = actions.onToggleOrientation,
+                    modifier = Modifier.size(48.dp),
+                    iconSize = 18.dp,
+                )
 
-            PlayerIconButton(
-                imageVector = Lucide.PictureInPicture2,
-                contentDescription = "进入画中画",
-                onClick = actions.onEnterPictureInPicture,
-                modifier = Modifier.size(48.dp),
-                iconSize = 18.dp,
-            )
+                PlayerIconButton(
+                    imageVector = Lucide.PictureInPicture2,
+                    contentDescription = "进入画中画",
+                    onClick = actions.onEnterPictureInPicture,
+                    modifier = Modifier.size(48.dp),
+                    iconSize = 18.dp,
+                )
+            }
         }
     }
 }
@@ -659,9 +783,11 @@ private fun PlayerTopBar(
 private fun PlayerCenterControls(
     controller: MediaController,
     modifier: Modifier = Modifier,
+    playFocusRequester: FocusRequester = remember { FocusRequester() },
     onUserInteraction: () -> Unit,
 ) {
     var isPlaying by remember { mutableStateOf(controller.isPlaying) }
+    var playFocused by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
 
     DisposableEffect(controller) {
@@ -694,8 +820,17 @@ private fun PlayerCenterControls(
         Box(
             modifier = Modifier
                 .size(58.dp)
+                .focusRequester(playFocusRequester)
+                .onFocusChanged { playFocused = it.isFocused }
                 .clip(CircleShape)
                 .background(MediaHubColors.Accent)
+                .then(
+                    if (playFocused) {
+                        Modifier.border(3.dp, PlayerFocusBorderColor, CircleShape)
+                    } else {
+                        Modifier
+                    },
+                )
                 .clickable(
                     role = Role.Button,
                     onClick = {
@@ -1396,10 +1531,18 @@ private fun PlayerTrackSelectionDrawer(
     mediaId: String?,
     subtitleState: RemoteSubtitleUiState,
     subtitleActions: PlayerSubtitleActions,
+    isTvMode: Boolean = false,
     onDismiss: () -> Unit,
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val haptic = LocalHapticFeedback.current
+    val initialTabFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(isTvMode) {
+        if (isTvMode) {
+            withFrameNanos { }
+            runCatching { initialTabFocusRequester.requestFocus() }
+        }
+    }
     val canSearchRemoteSubtitles = !embyItemId.isNullOrBlank()
     val currentTracks = rememberPlayerTracks(player)
     val subtitleOptions = playerTrackOptions(currentTracks, C.TRACK_TYPE_TEXT)
@@ -1417,23 +1560,19 @@ private fun PlayerTrackSelectionDrawer(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.35f))
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() },
-                onClick = onDismiss,
-            ),
+            .pointerInput(onDismiss) {
+                detectTapGestures { onDismiss() }
+            },
         contentAlignment = Alignment.CenterEnd,
     ) {
         Column(
             modifier = Modifier
                 .padding(end = 12.dp, top = 16.dp, bottom = 16.dp)
-                .width(280.dp)
-                .heightIn(max = 380.dp)
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
-                    onClick = {},
-                )
+                .width(if (isTvMode) 340.dp else 280.dp)
+                .heightIn(max = if (isTvMode) 450.dp else 380.dp)
+                .pointerInput(Unit) {
+                    detectTapGestures { }
+                }
                 .clip(MediaHubShapes.Card)
                 .background(MediaHubColors.Surface)
                 .padding(12.dp),
@@ -1459,17 +1598,39 @@ private fun PlayerTrackSelectionDrawer(
                 )
             }
 
-            MediaHubSegmentedControl(
-                options = listOf(
-                    "subtitles" to "字幕 (${subtitleOptions.size})",
-                    "audio" to "音轨 (${audioOptions.size})",
-                ),
-                selected = if (selectedTab == 0) "subtitles" else "audio",
-                onSelected = { value ->
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    selectedTab = if (value == "audio") 1 else 0
-                },
-            )
+            if (isTvMode) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PlayerChipButton(
+                        label = "字幕 (${subtitleOptions.size})",
+                        onClick = { selectedTab = 0 },
+                        emphasized = selectedTab == 0,
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(initialTabFocusRequester),
+                    )
+                    PlayerChipButton(
+                        label = "音轨 (${audioOptions.size})",
+                        onClick = { selectedTab = 1 },
+                        emphasized = selectedTab == 1,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            } else {
+                MediaHubSegmentedControl(
+                    options = listOf(
+                        "subtitles" to "字幕 (${subtitleOptions.size})",
+                        "audio" to "音轨 (${audioOptions.size})",
+                    ),
+                    selected = if (selectedTab == 0) "subtitles" else "audio",
+                    onSelected = { value ->
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        selectedTab = if (value == "audio") 1 else 0
+                    },
+                )
+            }
 
             if (!canSelectTracks) {
                 MediaHubText(
@@ -1808,12 +1969,27 @@ private fun PlayerTrackItem(
     onClick: () -> Unit,
     enabled: Boolean = true,
 ) {
+    var focused by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
+            .onFocusChanged { focused = it.isFocused }
             .clip(MediaHubShapes.Control)
-            .background(if (isSelected) MediaHubColors.SurfaceSelected else Color.Transparent)
+            .background(
+                when {
+                    focused -> MediaHubColors.SurfaceHigh
+                    isSelected -> MediaHubColors.SurfaceSelected
+                    else -> Color.Transparent
+                },
+            )
+            .then(
+                if (focused) {
+                    Modifier.border(2.5.dp, PlayerFocusBorderColor, MediaHubShapes.Control)
+                } else {
+                    Modifier
+                },
+            )
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
@@ -1857,11 +2033,9 @@ private fun PlayerAspectRatioDialog(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.28f))
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() },
-                onClick = onDismiss,
-            ),
+            .pointerInput(onDismiss) {
+                detectTapGestures { onDismiss() }
+            },
         contentAlignment = Alignment.TopEnd,
     ) {
         Column(
@@ -1870,11 +2044,9 @@ private fun PlayerAspectRatioDialog(
                 .width(168.dp)
                 .clip(MediaHubShapes.Card)
                 .background(MediaHubColors.Surface)
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
-                    onClick = {},
-                )
+                .pointerInput(Unit) {
+                    detectTapGestures { }
+                }
                 .padding(6.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -1919,11 +2091,9 @@ private fun PlayerSpeedDialog(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.28f))
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() },
-                onClick = onDismiss,
-            ),
+            .pointerInput(onDismiss) {
+                detectTapGestures { onDismiss() }
+            },
         contentAlignment = Alignment.BottomEnd,
     ) {
         Row(
@@ -1959,6 +2129,8 @@ private fun PlayerSpeedDialog(
     }
 }
 
+private val PlayerFocusBorderColor = Color(0xFF8AB4FF)
+
 @Composable
 private fun PlayerIconButton(
     imageVector: androidx.compose.ui.graphics.vector.ImageVector,
@@ -1967,15 +2139,24 @@ private fun PlayerIconButton(
     modifier: Modifier = Modifier,
     iconSize: androidx.compose.ui.unit.Dp = 20.dp,
 ) {
+    var focused by remember { mutableStateOf(false) }
     Box(
         modifier = modifier
+            .onFocusChanged { focused = it.isFocused }
             .clip(CircleShape)
             .background(MediaHubColors.SurfaceHigh.copy(alpha = 0.92f))
+            .then(
+                if (focused) {
+                    Modifier.border(2.5.dp, PlayerFocusBorderColor, CircleShape)
+                } else {
+                    Modifier
+                },
+            )
+            .semantics { this.contentDescription = contentDescription }
             .clickable(
                 role = Role.Button,
                 onClick = onClick,
-            )
-            .semantics { this.contentDescription = contentDescription },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         MediaHubIcon(
@@ -1995,11 +2176,20 @@ private fun PlayerChipButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     emphasized: Boolean = false,
 ) {
+    var focused by remember { mutableStateOf(false) }
     Box(
         modifier = modifier
             .heightIn(min = 48.dp)
+            .onFocusChanged { focused = it.isFocused }
             .clip(MediaHubShapes.Chip)
             .background(if (emphasized) MediaHubColors.Accent else MediaHubColors.SurfaceHigh.copy(alpha = 0.92f))
+            .then(
+                if (focused) {
+                    Modifier.border(2.5.dp, PlayerFocusBorderColor, MediaHubShapes.Chip)
+                } else {
+                    Modifier
+                },
+            )
             .clickable(
                 role = Role.Button,
                 onClick = onClick,

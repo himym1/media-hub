@@ -1,5 +1,6 @@
 package com.mediahub.android.playback
 
+import com.mediahub.android.BuildConfig
 import com.mediahub.android.core.auth.SecureSessionStore
 import com.mediahub.android.core.network.ApiException
 import com.mediahub.android.core.network.DownloadedFile
@@ -115,11 +116,15 @@ class NetworkPlaybackRepository(
     }
 }
 
+private val DebugLoopbackHosts = setOf("10.0.2.2", "127.0.0.1", "localhost")
+
 internal fun parsePlaybackDescriptor(body: String): PlaybackDescriptor {
     val value = JSONObject(body)
     val streamUrl = value.getString("streamUrl").trim()
     val uri = URI(streamUrl)
-    require(uri.scheme == "https" && !uri.host.isNullOrBlank() && uri.userInfo == null && uri.fragment == null) {
+    val allowedScheme = uri.scheme == "https" ||
+        (BuildConfig.DEBUG && uri.scheme == "http" && uri.host in DebugLoopbackHosts)
+    require(allowedScheme && !uri.host.isNullOrBlank() && uri.userInfo == null && uri.fragment == null) {
         "Invalid playback URL"
     }
     val userAgent = value.getString("userAgent").trim()
