@@ -3,10 +3,11 @@
 ## Product Boundary
 
 - Media Hub is a single-user, single-NAS media automation control plane.
-- The repository contains one backend, one Web client, one Android client, and may add a Windows desktop client when native decode is required.
-- Media payloads must never be proxied through Media Hub. Playback remains 115 CDN to player.
+- 仓库包含 Go 后端、Web、Android 与已实现的 Tauri Desktop；Desktop 提供 Windows 和 macOS 安装产物，复用 Web UI。
+- 播放媒体数据不得经 Media Hub 代理；播放仍由 115 CDN 直达播放器。
 - Media Hub owns STRM generation and `/115/url/` 302 playback. Emby owns library management and playback APIs.
-- PT search and download are delegated to MoviePilot. Hub does not store PT site cookies, talk to trackers, or become a second downloader. Local NAS upload remains outside the MVP.
+- PT search and download are delegated to MoviePilot. Hub does not store PT site cookies, talk to trackers, or become a second downloader.
+- 本地 NAS 文件浏览及持久化上传任务（创建、查询、重试）已实现。访问限于配置的根目录，保留路径穿越与符号链接校验、幂等创建及重试确认边界；真实 NAS/115 上传仍受下方验证授权限制。
 
 ## Architecture
 
@@ -25,8 +26,8 @@
 
 ## Desktop
 
-- Windows desktop is allowed when the browser cannot decode the library stream (DTS / TrueHD / similar).
-- Prefer Tauri wrapping the existing Web UI. Use native playback (mpv / FFmpeg or OS decoders) only for the player surface.
+- 现有 Tauri Desktop 覆盖 Windows 和 macOS，以 mpv 原生播放补足浏览器的解码能力（DTS / TrueHD 等）。
+- 保持 Tauri 复用现有 Web UI；原生播放（mpv / FFmpeg 或 OS 解码器）仅用于播放器表面。
 - Do not add Electron, or a second desktop UI stack, unless Tauri is proven insufficient.
 - Desktop still consumes the same OpenAPI contract. Do not proxy media bytes through Media Hub.
 
@@ -47,6 +48,7 @@
 
 - Coding tasks authorize necessary test maintenance, focused low-risk local tests and analysis, and needed local builds. Inspect script/configuration side effects first; documentation, prompt, and comment-only changes normally need only readback and diff review.
 - Database/container integration tests or setup, NAS/115/Emby access, real accounts/data, device installation, deployment, and full or substantially costly checks require explicit authorization. Ordinary checks use synthetic/mock data and must not contact live services.
+- Desktop 的 `tauri dev` 默认加载生产 Web，不属于隔离的本地检查。运行前按 `desktop/README.md` 核对加载目标；访问生产 Web/真实服务须有对应授权。
 - Choose the smallest relevant checks for the affected area:
   - Backend: run focused Go tests from `backend/`.
   - Web: run `pnpm build` and relevant tests from `web/`.

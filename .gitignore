@@ -42,3 +42,6 @@ android/app/build/release/
 
 # Deslop 扫描产物
 .deslop/
+
+# Topping Out working files (plan checks, councils, the names files)
+scratch/
