@@ -13,64 +13,74 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/**
+ * 全端统一视觉令牌（中性石墨暗色 + 薄荷绿主色体系），与 docs/design/tokens.json 保持一致。
+ */
 object MediaHubColors {
-    val Canvas = Color(0xFF0E1114)
-    val Surface = Color(0xFF1B2228)
-    val SurfaceHigh = Color(0xFF252E35)
-    val SurfaceInput = Color(0xFF252E35)
-    val SurfaceSelected = Color(0xFF183B2B)
-    val CardBackground = Color(0xFF1B2228)
+    val CanvasSunken = Color(0xFF07080A)
+    val Canvas = Color(0xFF0B0D10)
+    val SurfacePanel = Color(0xFF12151A)
+    val Surface = Color(0xFF181C22)
+    val SurfaceHigh = Color(0xFF20252D)
+    val SurfaceHighest = Color(0xFF282E38)
+    val SurfaceInput = Color(0xFF20252D)
+    val SurfaceSelected = Color(0xFF152E25)
+    val CardBackground = Color(0xFF181C22)
 
     val Accent = Color(0xFF34D399)
     val AccentGlow = Color(0xFF6EE7B7)
-    val AccentLight = Color(0x2E34D399)
-    val OnAccent = Color(0xFF064E3B)
+    val AccentLight = Color(0x2434D399)
+    val AccentBorder = Color(0x5234D399)
+    val FocusRing = Color(0xFF6EE7B7)
+    val FocusGlow = Color(0x476EE7B7)
+    val OnAccent = Color(0xFF042F21)
 
-    val TextStrong = Color(0xFFF8FAFC)
-    val TextPrimary = Color(0xFFF8FAFC)
-    val TextSecondary = Color(0xFFCBD5E1)
-    val TextMuted = Color(0xFF94A3B8)
-    val TextFaint = Color(0xFF64748B)
+    val TextStrong = Color(0xFFF4F6F8)
+    val TextPrimary = Color(0xFFF4F6F8)
+    val TextSecondary = Color(0xFFC5CCD6)
+    val TextMuted = Color(0xFF96A0AE)
+    val TextFaint = Color(0xFF67707D)
 
     val Source = Color(0xFF60A5FA)
-    val SourceContainer = Color(0x2E60A5FA)
+    val SourceContainer = Color(0x2960A5FA)
     val Success = Color(0xFF34D399)
-    val SuccessContainer = Color(0x2634D399)
+    val SuccessContainer = Color(0x2934D399)
     val Error = Color(0xFFF87171)
-    val ErrorContainer = Color(0x2EF87171)
+    val ErrorContainer = Color(0x29F87171)
     val Warning = Color(0xFFFBBF24)
-    val WarningContainer = Color(0x26FBBF24)
-    val NeutralContainer = Color(0x1AFFFFFF)
+    val WarningContainer = Color(0x29FBBF24)
+    val NeutralContainer = Color(0x14FFFFFF)
 
-    val Border = Color(0xFF2E3B46)
-    val BorderSubtle = Color(0x14FFFFFF)
-    val BorderStrong = Color(0xFF475569)
-    val GlassBackground = Color(0xCC1B2228)
-    val GlassBorder = Color(0x33FFFFFF)
-    val GlassDark = Color(0xCC0E1114)
-    val PosterOverlay = Color(0x99000000)
+    val Border = Color(0xFF262C36)
+    val BorderSubtle = Color(0x12FFFFFF)
+    val BorderStrong = Color(0xFF3A4250)
+    val GlassBackground = Color(0xCC181C22)
+    val GlassBorder = Color(0x24FFFFFF)
+    val GlassDark = Color(0xCC0B0D10)
+    val PosterOverlay = Color(0x9907080A)
 }
 
 object MediaHubShapes {
+    val Poster = RoundedCornerShape(10.dp)
     val Card = RoundedCornerShape(14.dp)
-    val Control = RoundedCornerShape(10.dp)
-    val Nav = RoundedCornerShape(16.dp)
+    val Control = RoundedCornerShape(8.dp)
+    val Nav = RoundedCornerShape(14.dp)
     val Chip = RoundedCornerShape(50)
 }
 
 internal val MediaHubDarkColorScheme: ColorScheme = darkColorScheme(
     primary = MediaHubColors.Accent,
     onPrimary = MediaHubColors.OnAccent,
-    primaryContainer = Color(0xFF145744),
+    primaryContainer = MediaHubColors.SurfaceSelected,
     onPrimaryContainer = MediaHubColors.AccentGlow,
     secondary = MediaHubColors.Source,
     onSecondary = Color(0xFF0B2545),
-    secondaryContainer = Color(0xFF1E3A5F),
-    onSecondaryContainer = Color(0xFFDBEAFE),
+    secondaryContainer = MediaHubColors.SurfaceSelected,
+    onSecondaryContainer = MediaHubColors.AccentGlow,
     tertiary = MediaHubColors.Success,
     onTertiary = MediaHubColors.OnAccent,
-    tertiaryContainer = Color(0xFF145744),
-    onTertiaryContainer = Color(0xFFA7F3D0),
+    tertiaryContainer = MediaHubColors.SurfaceSelected,
+    onTertiaryContainer = MediaHubColors.AccentGlow,
     error = MediaHubColors.Error,
     onError = Color(0xFF4A0B08),
     errorContainer = Color(0xFF7F1D1D),
@@ -83,22 +93,22 @@ internal val MediaHubDarkColorScheme: ColorScheme = darkColorScheme(
     onSurfaceVariant = MediaHubColors.TextSecondary,
     outline = MediaHubColors.BorderStrong,
     outlineVariant = MediaHubColors.Border,
-    surfaceContainerLowest = Color(0xFF0A0D10),
-    surfaceContainerLow = MediaHubColors.Canvas,
-    surfaceContainer = MediaHubColors.Surface,
+    surfaceContainerLowest = MediaHubColors.CanvasSunken,
+    surfaceContainerLow = MediaHubColors.SurfacePanel,
+    surfaceContainer = MediaHubColors.SurfacePanel,
     surfaceContainerHigh = MediaHubColors.SurfaceHigh,
-    surfaceContainerHighest = Color(0xFF2D3741),
-    inverseSurface = Color(0xFFF8FAFC),
-    inverseOnSurface = Color(0xFF1B2228),
+    surfaceContainerHighest = MediaHubColors.SurfaceHighest,
+    inverseSurface = MediaHubColors.TextPrimary,
+    inverseOnSurface = MediaHubColors.Surface,
     inversePrimary = Color(0xFF059669),
 )
 
 internal val MediaHubMaterialShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(12.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(10.dp),
     large = RoundedCornerShape(14.dp),
-    extraLarge = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(18.dp),
 )
 
 internal val MediaHubTypography = Typography().let { base ->

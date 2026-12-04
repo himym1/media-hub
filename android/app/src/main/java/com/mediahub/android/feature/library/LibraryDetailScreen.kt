@@ -1,5 +1,6 @@
 package com.mediahub.android.feature.library
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +56,7 @@ import com.mediahub.android.core.designsystem.MediaHubIconButton
 import com.mediahub.android.core.designsystem.MediaHubListDivider
 import com.mediahub.android.core.designsystem.MediaHubPreferenceRow
 import com.mediahub.android.core.designsystem.MediaHubSecondaryButton
+import com.mediahub.android.core.designsystem.MediaHubShapes
 import com.mediahub.android.core.designsystem.MediaHubSmallTitle
 import com.mediahub.android.core.designsystem.MediaHubText
 import com.mediahub.android.core.designsystem.MediaHubTextButton
@@ -76,25 +79,37 @@ internal fun LibraryDetailScreen(
     posterLoader: PosterLoader,
 ) {
     val twoPane = LocalTwoPane.current
-    Column(modifier = Modifier.fillMaxSize()) {
-        MediaHubTopAppBar(
-            title = state.item?.item?.name ?: "媒体详情",
-            navigationIcon = {
-                if (!twoPane) {
-                    MediaHubIconButton(Lucide.ArrowLeft, "返回媒体列表", actions.onClose)
-                }
-            },
-            actions = {
-                if (!isSharedEmbyId(state.item?.item?.id)) {
-                    MediaHubIconButton(
-                        imageVector = Lucide.RefreshCw,
-                        contentDescription = "刷新媒体元数据",
-                        enabled = !state.refreshing,
-                        onClick = actions.onRefresh,
-                    )
-                }
-            },
-        )
+    Box(modifier = Modifier.fillMaxSize()) {
+        state.item?.let { detail ->
+            EmbyAmbientBackdrop(
+                itemId = detail.item.id,
+                loader = posterLoader,
+                fadeToColor = MediaHubColors.Canvas,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(260.dp),
+            )
+        }
+        Column(modifier = Modifier.fillMaxSize()) {
+            MediaHubTopAppBar(
+                title = state.item?.item?.name ?: "媒体详情",
+                containerColor = Color.Transparent,
+                navigationIcon = {
+                    if (!twoPane) {
+                        MediaHubIconButton(Lucide.ArrowLeft, "返回媒体列表", actions.onClose)
+                    }
+                },
+                actions = {
+                    if (!isSharedEmbyId(state.item?.item?.id)) {
+                        MediaHubIconButton(
+                            imageVector = Lucide.RefreshCw,
+                            contentDescription = "刷新媒体元数据",
+                            enabled = !state.refreshing,
+                            onClick = actions.onRefresh,
+                        )
+                    }
+                },
+            )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 36.dp),
@@ -194,6 +209,7 @@ internal fun LibraryDetailScreen(
                 }
             }
         }
+        }
     }
 }
 
@@ -279,7 +295,8 @@ private fun DetailIdentity(detail: EmbyItemDetail, posterLoader: PosterLoader) {
         Box(
             modifier = Modifier
                 .width(112.dp)
-                .clip(RoundedCornerShape(14.dp)),
+                .clip(MediaHubShapes.Poster)
+                .border(1.dp, MediaHubColors.BorderSubtle, MediaHubShapes.Poster),
         ) {
             EmbyPoster(
                 itemId = detail.item.id,

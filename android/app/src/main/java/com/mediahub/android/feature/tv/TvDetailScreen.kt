@@ -57,6 +57,7 @@ import com.mediahub.android.core.image.PosterLoader
 import com.mediahub.android.core.network.EmbyEpisode
 import com.mediahub.android.core.network.EmbyItem
 import com.mediahub.android.core.network.EmbyItemDetail
+import com.mediahub.android.feature.library.EmbyAmbientBackdrop
 import com.mediahub.android.feature.library.EmbyPoster
 import com.mediahub.android.feature.library.LibraryDetailState
 import com.mediahub.android.feature.library.displayEpisodeNumber
@@ -119,6 +120,16 @@ internal fun TvDetailScreen(
             .fillMaxSize()
             .background(TvColors.Canvas),
     ) {
+        if (detail != null) {
+            EmbyAmbientBackdrop(
+                itemId = detail.item.id,
+                loader = posterLoader,
+                fadeToColor = TvColors.Canvas,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(360.dp),
+            )
+        }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
@@ -263,7 +274,7 @@ private fun TvDetailHero(
                 .aspectRatio(2f / 3f)
                 .clip(TvShapes.Card)
                 .background(TvColors.Surface)
-                .border(1.dp, TvColors.BorderMuted, TvShapes.Card),
+                .border(1.dp, TvColors.BorderSubtle, TvShapes.Card),
         ) {
             EmbyPoster(
                 itemId = detail.item.id,

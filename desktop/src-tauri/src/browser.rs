@@ -42,7 +42,7 @@ pub fn open_browser(app: &AppHandle, url: &str, title: Option<&str>) -> Result<(
         .title(title)
         .inner_size(1280.0, 800.0)
         .theme(Some(tauri::Theme::Dark))
-        .background_color(tauri::window::Color(13, 16, 19, 255))
+        .background_color(tauri::window::Color(11, 13, 16, 255))
         .parent(&main)
         .map_err(|_| "无法在应用内打开页面。".to_string())?
         .on_document_title_changed(|window, document_title| {

@@ -2,6 +2,7 @@ package com.mediahub.android.feature.library
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +49,7 @@ import com.mediahub.android.core.designsystem.MediaHubIcon
 import com.mediahub.android.core.designsystem.MediaHubIconButton
 import com.mediahub.android.core.designsystem.MediaHubSearchField
 import com.mediahub.android.core.designsystem.MediaHubSegmentedControl
+import com.mediahub.android.core.designsystem.MediaHubShapes
 import com.mediahub.android.core.designsystem.MediaHubShimmerBox
 import com.mediahub.android.core.designsystem.MediaHubSmallTitle
 import com.mediahub.android.core.designsystem.MediaHubTabRow
@@ -327,7 +329,8 @@ private fun EmbyPosterCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
-                .clip(RoundedCornerShape(14.dp)),
+                .clip(MediaHubShapes.Poster)
+                .border(1.dp, MediaHubColors.BorderSubtle, MediaHubShapes.Poster),
         ) {
             EmbyPoster(
                 itemId = item.id,
@@ -370,7 +373,7 @@ private fun EmbyPosterCard(
                 ) {
                     MediaHubText(
                         text = status,
-                        color = if (item.played) Color(0xFF00382A) else MediaHubColors.TextStrong,
+                        color = if (item.played) MediaHubColors.OnAccent else MediaHubColors.TextStrong,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                     )

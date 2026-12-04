@@ -48,11 +48,94 @@ for (const variable of usedVariables) {
   if (!definedVariables.has(variable)) fail('web/src', `undefined CSS custom property ${variable}`)
 }
 
+// 统一设计令牌防漂移校验：禁止旧暖灰、GitHub Dark、历史荧光绿与混用焦点蓝回流。
+const tokens = JSON.parse(source('docs/design/tokens.json'))
+const webIndexCss = source('web/src/index.css')
+const expectedWebTokens = [
+  ['--canvas', tokens.color.surface.canvas],
+  ['--surface', tokens.color.surface.card],
+  ['--surface-panel', tokens.color.surface.panel],
+  ['--surface-raised', tokens.color.surface.elevated],
+  ['--accent', tokens.color.accent.primary],
+  ['--accent-strong', tokens.color.accent.strong],
+  ['--accent-ink', tokens.color.accent.onPrimary],
+  ['--text', tokens.color.text.primary],
+]
+for (const [varName, hex] of expectedWebTokens) {
+  const pattern = new RegExp(`${varName}\\s*:\\s*${hex}`, 'i')
+  if (!pattern.test(webIndexCss)) {
+    fail('web/src/index.css', `${varName} must match docs/design/tokens.json (${hex})`)
+  }
+}
+
+const forbiddenWebHexes = [
+  '#388bfd',
+  '#e4ff7a',
+  '#f2f1eb',
+  '#edece5',
+  '#161b22',
+  '#21262d',
+  '#30363d',
+  '#f0f6fc',
+  '#8b949e',
+  '#8ab4ff',
+]
+for (const [path, css] of cssSources) {
+  const lower = css.toLowerCase()
+  for (const hex of forbiddenWebHexes) {
+    if (lower.includes(hex)) {
+      fail(relative(root, path), `forbidden legacy hex ${hex}; use unified CSS tokens from web/src/index.css`)
+    }
+  }
+}
+
 const kotlinFiles = filesUnder(join(root, 'android/app/src/main/java'), '.kt')
 for (const path of kotlinFiles) {
   const kotlin = readFileSync(path, 'utf8')
+  const rel = relative(root, path)
   for (const match of kotlin.matchAll(/fontSize\s*=\s*(\d+(?:\.\d+)?)\.sp/g)) {
-    if (Number(match[1]) < 12) fail(relative(root, path), `fontSize ${match[1]}sp is below 12sp`)
+    if (Number(match[1]) < 12) fail(rel, `fontSize ${match[1]}sp is below 12sp`)
+  }
+  if (/0x[0-9a-f]{2}8ab4ff/i.test(kotlin)) {
+    fail(rel, 'legacy blue accent 0xFF8AB4FF is forbidden; use unified mint MediaHubColors / TvColors tokens')
+  }
+  if (!rel.endsWith('MediaHubTheme.kt') && !rel.endsWith('TvDesignTokens.kt')) {
+    if (/\bColor\(0x[0-9a-fA-F]{8}\)/.test(kotlin)) {
+      fail(rel, 'raw Color(0x...) literal is forbidden outside MediaHubTheme.kt and TvDesignTokens.kt')
+    }
+  }
+}
+
+const androidTheme = source('android/app/src/main/java/com/mediahub/android/core/designsystem/MediaHubTheme.kt')
+const androidTvTokens = source('android/app/src/main/java/com/mediahub/android/feature/tv/TvDesignTokens.kt')
+const toComposeHex = (hex) => `0xFF${hex.slice(1).toUpperCase()}`
+for (const [label, file, content, checks] of [
+  [
+    'MediaHubTheme.kt',
+    'android/app/src/main/java/com/mediahub/android/core/designsystem/MediaHubTheme.kt',
+    androidTheme,
+    [
+      ['Canvas', tokens.color.surface.canvas],
+      ['Surface', tokens.color.surface.card],
+      ['Accent', tokens.color.accent.primary],
+      ['AccentGlow', tokens.color.accent.strong],
+    ],
+  ],
+  [
+    'TvDesignTokens.kt',
+    'android/app/src/main/java/com/mediahub/android/feature/tv/TvDesignTokens.kt',
+    androidTvTokens,
+    [
+      ['Canvas', tokens.color.surface.canvas],
+      ['PrimaryAction', tokens.color.accent.primary],
+      ['FocusBorder', tokens.color.accent.focusRing],
+    ],
+  ],
+]) {
+  for (const [prop, hex] of checks) {
+    if (!content.includes(toComposeHex(hex))) {
+      fail(file, `${label} ${prop} must match docs/design/tokens.json (${toComposeHex(hex)})`)
+    }
   }
 }
 

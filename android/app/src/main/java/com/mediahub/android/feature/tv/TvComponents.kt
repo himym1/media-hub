@@ -79,7 +79,7 @@ internal enum class TvButtonVariant {
 }
 
 /**
- * 10-foot 遥控器可聚焦按钮：获焦时放大并显示 #8AB4FF 高亮描边。
+ * 10-foot 遥控器可聚焦按钮：获焦时放大并显示 #6EE7B7 薄荷绿高亮描边。
  */
 @Composable
 internal fun TvFocusableButton(
@@ -277,14 +277,14 @@ internal fun TvTopBar(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(TvColors.SurfaceElevated)
-                    .border(1.dp, TvColors.Accent.copy(alpha = 0.5f), RoundedCornerShape(10.dp)),
+                    .background(TvColors.SurfaceFocused)
+                    .border(1.dp, TvColors.Accent.copy(alpha = 0.40f), RoundedCornerShape(10.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 MediaHubIcon(
                     imageVector = Lucide.Film,
                     contentDescription = null,
-                    tint = TvColors.Accent,
+                    tint = TvColors.FocusBorder,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -316,7 +316,7 @@ internal fun TvTopBar(
 }
 
 /**
- * 10-foot 海报卡片：2:3 纵向海报，获焦时平滑放大 1.08x 并出现 #8AB4FF 描边。
+ * 10-foot 海报卡片：2:3 纵向海报，获焦时平滑放大 1.08x 并出现 #6EE7B7 薄荷绿描边。
  */
 @Composable
 internal fun TvPosterCard(
@@ -373,14 +373,14 @@ internal fun TvPosterCard(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(TvColors.FocusGlow.copy(alpha = 0.14f)),
+                        .background(TvColors.FocusGlow.copy(alpha = 0.06f)),
                 )
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             MediaHubText(
                 text = item.name,
-                color = if (focused) TvColors.TextPrimary else TvColors.TextSecondary,
+                color = if (focused) TvColors.FocusBorder else TvColors.TextSecondary,
                 fontSize = TvTypography.CardTitle,
                 fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,

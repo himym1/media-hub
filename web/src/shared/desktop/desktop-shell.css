@@ -1,10 +1,15 @@
-/* 仅桌面壳生效。浏览器里的网页保持原样。 */
+/* 仅桌面壳生效。通过覆盖语义令牌与布局密度与 Web 共享同一视觉体系（docs/design/tokens.json）。 */
 
 /* ==========================================================================
-   1. 基础系统与排版 (Windows / macOS 桌面原生质感)
+   1. 桌面端密度与圆角令牌（复用 index.css 中性石墨 + 薄荷绿色板）
    ========================================================================== */
 html[data-app-shell="desktop"] {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  font-family: var(--font-sans);
   color-scheme: dark;
 }
 
@@ -16,17 +21,15 @@ html[data-app-shell="desktop"] body,
 html[data-app-shell="desktop"] #root {
   height: 100%;
   overflow: hidden;
-  background: #0d1013;
+  background: var(--canvas);
 }
 
-/* 原生等宽/控制台字体 */
 html[data-app-shell="desktop"] code,
 html[data-app-shell="desktop"] kbd,
 html[data-app-shell="desktop"] pre {
-  font-family: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font-family: "Cascadia Mono", "Cascadia Code", Consolas, var(--font-mono);
 }
 
-/* 紧凑系统滚动条 */
 html[data-app-shell="desktop"] *::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -37,20 +40,20 @@ html[data-app-shell="desktop"] *::-webkit-scrollbar-track {
 }
 
 html[data-app-shell="desktop"] *::-webkit-scrollbar-thumb {
-  background: #282e37;
+  background: var(--surface-highest);
   border: 2px solid transparent;
   background-clip: padding-box;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 
 html[data-app-shell="desktop"] *::-webkit-scrollbar-thumb:hover {
-  background: #3e4652;
+  background: var(--border-strong);
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 
 /* ==========================================================================
-   2. 窗口栅格与 macOS 红绿灯拖拽区 (严格保留 38px / 188px 栅格)
+   2. 窗口栅格与 macOS 顶部红绿灯拖拽区（38px / 188px 栅格）
    ========================================================================== */
 html[data-app-shell="desktop"] .desktop-drag-region {
   display: none;
@@ -58,7 +61,7 @@ html[data-app-shell="desktop"] .desktop-drag-region {
 
 html[data-app-shell="desktop"] .app-shell {
   grid-template-columns: 188px minmax(0, 1fr);
-  background: #0d1013;
+  background: var(--canvas);
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
@@ -76,8 +79,8 @@ html[data-app-shell="desktop"][data-platform="macos"] .desktop-drag-region {
   height: 38px;
   -webkit-app-region: drag;
   user-select: none;
-  background: #111417;
-  border-bottom: 1px solid #1c2024;
+  background: var(--surface-panel);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 html[data-app-shell="desktop"][data-platform="macos"] .sidebar {
@@ -102,18 +105,17 @@ html[data-app-shell="desktop"][data-platform="macos"] .auth-shell .desktop-drag-
 }
 
 /* ==========================================================================
-   3. 侧边栏与系统导航 (像 Apple Music / Infuse，安静、低对比、整行微亮实底)
+   3. 侧边栏与系统导航（紧凑静谧，选中项使用统一薄荷绿点缀）
    ========================================================================== */
 html[data-app-shell="desktop"] .sidebar {
   min-height: 0;
   height: 100%;
   overflow-y: auto;
   padding: 8px 8px 14px;
-  background: #111417;
-  border-right: 1px solid #1c2024;
+  background: var(--surface-panel);
+  border-right: 1px solid var(--border-subtle);
 }
 
-/* 隐藏品牌锁、网站 slogan、大搜索触发器、底部冗余、移动端导航 */
 html[data-app-shell="desktop"] .brand-lockup,
 html[data-app-shell="desktop"] .sidebar-section-label,
 html[data-app-shell="desktop"] .sidebar-bottom,
@@ -131,76 +133,70 @@ html[data-app-shell="desktop"] .primary-nav {
 html[data-app-shell="desktop"] .nav-group.system-group {
   margin-top: 14px;
   padding-top: 10px;
-  border-top: 1px solid #1c2024;
+  border-top: 1px solid var(--border-subtle);
 }
 
-/* 导航项：保持 ≥ 44px 点击高度，安静低对比图标，无方块底 */
 html[data-app-shell="desktop"] .nav-item {
   gap: 10px;
   min-height: 44px;
   padding: 0 10px;
-  border-radius: 6px;
-  border: none !important;
-  color: #8b949e;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  color: var(--text-muted);
   font-size: 13px;
   font-weight: 450;
-  box-shadow: none !important;
-  transition: background-color .1s ease, color .1s ease;
+  box-shadow: none;
+  transition: background-color .12s ease, color .12s ease, border-color .12s ease;
 }
 
 html[data-app-shell="desktop"] .nav-item svg {
-  color: #76808b;
-  opacity: 0.85;
+  color: var(--text-muted);
+  opacity: 0.9;
   flex-shrink: 0;
-  background: none !important;
-  border: none !important;
-  box-shadow: none !important;
-  transition: color .1s ease, opacity .1s ease;
+  transition: color .12s ease, opacity .12s ease;
 }
 
 html[data-app-shell="desktop"] .nav-item:hover {
-  color: #e6edf3;
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  background: var(--surface-subtle);
 }
 
 html[data-app-shell="desktop"] .nav-item:hover svg {
-  color: #c9d1d9;
+  color: var(--text-secondary);
   opacity: 1;
 }
 
-/* 选中项：整行微亮实底，彻底去掉 Linear 式发光绿色描边 inset 2px 0 var(--accent) */
 html[data-app-shell="desktop"] .nav-item.active {
-  color: #ffffff !important;
-  background: rgba(255, 255, 255, 0.09) !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
+  color: var(--text);
+  background: var(--surface-selected);
+  border-color: var(--accent-border);
+  box-shadow: none;
   font-weight: 550;
 }
 
 html[data-app-shell="desktop"] .nav-item.active svg {
-  color: #ffffff !important;
+  color: var(--accent-strong);
   opacity: 1;
 }
 
-/* 计数徽标：微调点缀，字号 ≥ 12px */
 html[data-app-shell="desktop"] .nav-count {
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
   font-size: 12px;
   font-weight: 600;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #c9d1d9;
+  border-radius: var(--radius-pill);
+  background: var(--surface-highest);
+  color: var(--text-secondary);
   margin-left: auto;
 }
 
 html[data-app-shell="desktop"] .nav-item.active .nav-count {
-  background: rgba(52, 211, 153, 0.2);
-  color: #34d399;
+  background: var(--accent-subtle);
+  color: var(--accent-strong);
 }
 
-/* Windows / Linux 侧边栏顶部轻量应用标识（macOS 已有顶部标题栏区域则隐藏） */
+/* Windows / Linux 侧边栏顶部轻量应用标识 */
 html[data-app-shell="desktop"] .desktop-sidebar-brand {
   display: flex;
   align-items: center;
@@ -208,8 +204,8 @@ html[data-app-shell="desktop"] .desktop-sidebar-brand {
   min-height: 36px;
   padding: 2px 10px 8px;
   margin-bottom: 4px;
-  border-bottom: 1px solid #1c2024;
-  color: #e6edf3;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -225,21 +221,20 @@ html[data-app-shell="desktop"] .desktop-brand-mark {
   place-items: center;
   width: 24px;
   height: 24px;
-  border-radius: 5px;
-  background: #161b22;
-  border: 1px solid #262c34;
-  color: #34d399;
+  border-radius: var(--radius-sm);
+  background: var(--surface-selected);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-strong);
   flex-shrink: 0;
 }
 
-/* 桌面端侧边栏底部：命令面板触发器、服务在线状态与快捷键入口 */
 html[data-app-shell="desktop"] .desktop-sidebar-footer {
   display: flex;
   flex-direction: column;
   gap: 6px;
   margin-top: auto;
   padding-top: 10px;
-  border-top: 1px solid #1c2024;
+  border-top: 1px solid var(--border-subtle);
 }
 
 html[data-app-shell="desktop"] .desktop-command-btn {
@@ -249,28 +244,28 @@ html[data-app-shell="desktop"] .desktop-command-btn {
   width: 100%;
   min-height: 44px;
   padding: 0 10px;
-  border-radius: 6px;
-  border: 1px solid #262c34;
-  background: #161b22;
-  color: #c9d1d9;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
   font-size: 12.5px;
   cursor: pointer;
   transition: background-color .12s ease, border-color .12s ease, color .12s ease;
 }
 
 html[data-app-shell="desktop"] .desktop-command-btn:hover {
-  background: #1f252e;
-  border-color: #38414e;
-  color: #ffffff;
+  background: var(--surface-raised);
+  border-color: var(--border-strong);
+  color: var(--text);
 }
 
 html[data-app-shell="desktop"] .desktop-command-btn kbd {
   margin-left: auto;
   padding: 2px 5px;
-  border-radius: 4px;
-  border: 1px solid #262c34;
-  background: #0d1013;
-  color: #8b949e;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--canvas);
+  color: var(--text-muted);
   font-size: 12px;
   line-height: 1.1;
 }
@@ -288,7 +283,7 @@ html[data-app-shell="desktop"] .desktop-status-pill {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  color: #8b949e;
+  color: var(--text-muted);
   font-size: 12px;
 }
 
@@ -302,16 +297,16 @@ html[data-app-shell="desktop"] .desktop-status-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #34d399;
+  background: var(--success);
   flex-shrink: 0;
 }
 
 html[data-app-shell="desktop"] .desktop-status-pill.degraded .desktop-status-dot {
-  background: #e5af53;
+  background: var(--warning);
 }
 
 html[data-app-shell="desktop"] .desktop-status-pill.unconfigured .desktop-status-dot {
-  background: #6e7681;
+  background: var(--text-muted);
 }
 
 html[data-app-shell="desktop"] .desktop-shortcuts-btn {
@@ -320,26 +315,26 @@ html[data-app-shell="desktop"] .desktop-shortcuts-btn {
   min-width: 44px;
   min-height: 44px;
   padding: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   border: 1px solid transparent;
   background: transparent;
-  color: #8b949e;
+  color: var(--text-muted);
   cursor: pointer;
   flex-shrink: 0;
   transition: background-color .12s ease, border-color .12s ease, color .12s ease;
 }
 
 html[data-app-shell="desktop"] .desktop-shortcuts-btn:hover {
-  background: #161b22;
-  border-color: #262c34;
-  color: #f0f6fc;
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
 }
 
 /* ==========================================================================
-   4. 主工作区与顶栏消除 (三层标题 -> 单一贴顶内容区)
+   4. 主工作区与贴顶工具条（收敛三层网页标题为桌面内容区）
    ========================================================================== */
 html[data-app-shell="desktop"] .main-content {
-  background: #0d1013;
+  background: var(--canvas);
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -348,27 +343,24 @@ html[data-app-shell="desktop"] .main-content {
   overflow-x: hidden;
 }
 
-/* 1. 彻底隐藏网页 .topbar 整条（干掉三层标题中的第二层） */
 html[data-app-shell="desktop"] .topbar {
   display: none !important;
 }
 
-/* 2. 网页边距收拢为贴边内容区，内容占满视线，不留居中文档留白 */
 html[data-app-shell="desktop"] .page-wrap {
-  max-width: none !important;
-  width: 100% !important;
-  margin: 0 !important;
-  padding: 0 16px 20px !important;
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 0 16px 20px;
   flex: 1;
   min-height: 0;
 }
 
 html[data-app-shell="desktop"] .page-pane {
-  max-width: none !important;
-  width: 100% !important;
+  max-width: none;
+  width: 100%;
 }
 
-/* 隐藏所有 feature-tour 解释段落 */
 html[data-app-shell="desktop"] .view-header p,
 html[data-app-shell="desktop"] .compact-view-header p,
 html[data-app-shell="desktop"] .view-heading p,
@@ -378,95 +370,112 @@ html[data-app-shell="desktop"] .auth-hero-subtitle {
   display: none !important;
 }
 
-/* 3. 网站 H1 横条：转为 sr-only，保留读屏语义，视觉上干掉大字秀 */
 html[data-app-shell="desktop"] .discovery-header,
 html[data-app-shell="desktop"] .view-header > div:first-child:not(.view-header-actions),
 html[data-app-shell="desktop"] .compact-view-header > div:first-child:not(.view-header-actions),
 html[data-app-shell="desktop"] .view-heading > div:first-child {
-  position: absolute !important;
-  width: 1px !important;
-  height: 1px !important;
-  padding: 0 !important;
-  margin: -1px !important;
-  overflow: hidden !important;
-  clip: rect(0, 0, 0, 0) !important;
-  white-space: nowrap !important;
-  border: 0 !important;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-/* 4. 健康徽章：干掉发现页头条的「3/5 服务在线」运维网站味 */
 html[data-app-shell="desktop"] .health-summary {
   display: none !important;
 }
 
-/* 统领各页面的顶栏为贴顶工具条 (Toolbar) */
 html[data-app-shell="desktop"] .view-header,
 html[data-app-shell="desktop"] .compact-view-header,
 html[data-app-shell="desktop"] .view-heading {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  min-height: 44px !important;
-  margin: 0 -16px 12px !important;
-  padding: 6px 16px !important;
-  border: none !important;
-  border-bottom: 1px solid #1c2024 !important;
-  background: #111417 !important;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 44px;
+  margin: 0 -16px 12px;
+  padding: 6px 16px;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-panel);
 }
 
 html[data-app-shell="desktop"] .view-header-actions {
-  width: 100% !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 8px !important;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
 }
 
 html[data-app-shell="desktop"] .desktop-update-banner {
   margin: 8px 16px 0;
   padding: 8px 12px;
-  border-radius: 4px;
-  border: 1px solid #21262d;
-  background: #111417;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-panel);
 }
 
 /* ==========================================================================
-   5. 系统按钮标准 (系统深色细边框按钮，禁止实心亮绿大药丸营销 CTA)
+   5. 桌面端按钮层次（主 CTA 保持克制薄荷绿，次级操作用中性石墨）
    ========================================================================== */
 html[data-app-shell="desktop"] .search-form button[type="submit"],
-html[data-app-shell="desktop"] .page-capture-form button,
-html[data-app-shell="desktop"] .page-capture-reveal,
-html[data-app-shell="desktop"] .share-import-form button,
 html[data-app-shell="desktop"] .result-action button,
 html[data-app-shell="desktop"] .primary-action,
 html[data-app-shell="desktop"] .login-button {
-  min-height: 44px !important;
+  min-height: 44px;
   height: 44px;
-  padding: 0 14px !important;
-  border-radius: 5px !important;
-  border: 1px solid #30363d !important;
-  background: #21262d !important;
-  color: #f0f6fc !important;
-  font-size: 13px !important;
-  font-weight: 500 !important;
-  box-shadow: none !important;
-  transform: none !important;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-border);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 650;
+  box-shadow: none;
+  transform: none;
   cursor: pointer;
-  transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+  transition: background-color .12s ease, border-color .12s ease, opacity .12s ease;
 }
 
 html[data-app-shell="desktop"] .search-form button[type="submit"]:hover:not(:disabled),
-html[data-app-shell="desktop"] .page-capture-form button:hover:not(:disabled),
-html[data-app-shell="desktop"] .page-capture-reveal:hover:not(:disabled),
-html[data-app-shell="desktop"] .share-import-form button:hover:not(:disabled),
 html[data-app-shell="desktop"] .result-action button:hover:not(:disabled),
 html[data-app-shell="desktop"] .primary-action:hover:not(:disabled),
 html[data-app-shell="desktop"] .login-button:hover:not(:disabled) {
-  background: #282e37 !important;
-  border-color: #484f58 !important;
-  color: #ffffff !important;
-  transform: none !important;
-  box-shadow: none !important;
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--accent-ink);
+  transform: none;
+  box-shadow: none;
+}
+
+html[data-app-shell="desktop"] .page-capture-form button,
+html[data-app-shell="desktop"] .page-capture-reveal,
+html[data-app-shell="desktop"] .share-import-form button,
+html[data-app-shell="desktop"] .secondary-command {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: none;
+  transform: none;
+  transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+}
+
+html[data-app-shell="desktop"] .page-capture-form button:hover:not(:disabled),
+html[data-app-shell="desktop"] .page-capture-reveal:hover:not(:disabled),
+html[data-app-shell="desktop"] .share-import-form button:hover:not(:disabled),
+html[data-app-shell="desktop"] .secondary-command:hover:not(:disabled) {
+  background: var(--surface-raised);
+  border-color: var(--border-strong);
+  color: var(--text);
 }
 
 html[data-app-shell="desktop"] .search-form button[type="submit"]:disabled,
@@ -474,120 +483,96 @@ html[data-app-shell="desktop"] .page-capture-form button:disabled,
 html[data-app-shell="desktop"] .share-import-form button:disabled,
 html[data-app-shell="desktop"] .result-action button:disabled,
 html[data-app-shell="desktop"] .primary-action:disabled,
-html[data-app-shell="desktop"] .login-button:disabled {
-  opacity: 0.38 !important;
-  cursor: not-allowed;
-  transform: none !important;
-}
-
-html[data-app-shell="desktop"] .secondary-command {
-  min-height: 44px;
-  border-radius: 5px;
-  border: 1px solid #30363d;
-  background: #161b22;
-  color: #c9d1d9;
-  font-size: 12.5px;
-  font-weight: 500;
-  padding: 0 12px;
-  box-shadow: none !important;
-  transform: none !important;
-}
-
-html[data-app-shell="desktop"] .secondary-command:hover:not(:disabled) {
-  background: #21262d;
-  border-color: #484f58;
-  color: #ffffff;
-}
-
+html[data-app-shell="desktop"] .login-button:disabled,
 html[data-app-shell="desktop"] .secondary-command:disabled {
-  opacity: 0.38;
+  opacity: 0.4;
   cursor: not-allowed;
+  transform: none;
 }
 
 /* ==========================================================================
-   6. 发现页 (Discovery View) - 贴顶搜索工具条，紧凑扁平列表与海报
+   6. 发现页（贴顶搜索工具条，紧凑列表与海报）
    ========================================================================== */
 html[data-app-shell="desktop"] .search-stage {
-  margin: 0 -16px 12px !important;
-  padding: 8px 16px 10px !important;
-  border-bottom: 1px solid #1c2024 !important;
-  background: #111417 !important;
+  margin: 0 -16px 12px;
+  padding: 8px 16px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-panel);
 }
 
 html[data-app-shell="desktop"] .search-form {
   min-height: 44px;
   height: 44px;
   padding: 0 6px 0 12px;
-  border: 1px solid #2d333b;
-  border-radius: 6px;
-  background: #161b22;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   box-shadow: none;
   transition: border-color .12s ease;
 }
 
 html[data-app-shell="desktop"] .search-form:focus-within {
-  border-color: #484f58;
-  box-shadow: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-subtle);
   outline: none;
 }
 
 html[data-app-shell="desktop"] .search-form input {
   font-size: 13px;
-  color: #f0f6fc;
+  color: var(--text);
 }
 
 html[data-app-shell="desktop"] .search-form input::placeholder {
-  color: #6e7681;
+  color: var(--text-muted);
 }
 
 html[data-app-shell="desktop"] .search-shortcut {
   font-size: 12px;
   padding: 2px 5px;
-  border-radius: 3px;
-  background: #21262d;
-  border: 1px solid #30363d;
-  color: #8b949e;
+  border-radius: var(--radius-xs);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
 }
 
 html[data-app-shell="desktop"] .search-meta {
   margin-top: 5px;
   font-size: 12px;
-  color: #6e7681;
+  color: var(--text-muted);
 }
 
 html[data-app-shell="desktop"] .discovery-import-details {
   margin-top: 6px;
-  border: 1px solid #21262d;
-  border-radius: 4px;
-  background: #0d1013;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
 }
 
 html[data-app-shell="desktop"] .discovery-import-summary {
   min-height: 32px;
   padding: 4px 8px;
   font-size: 12px;
-  color: #8b949e;
+  color: var(--text-muted);
 }
 
 html[data-app-shell="desktop"] .share-import,
 html[data-app-shell="desktop"] .discovery-import-body .share-import {
   margin-top: 0;
-  border: 1px solid #21262d;
-  background: #0d1013;
-  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas);
+  border-radius: var(--radius-sm);
   padding: 8px 10px;
 }
 
 html[data-app-shell="desktop"] .share-import-form input,
 html[data-app-shell="desktop"] .page-capture-form input {
   min-height: 44px;
-  border-radius: 4px;
-  border: 1px solid #30363d;
-  background: #161b22;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
   font-size: 13px;
 }
 
-/* 分类芯片与筛选栏：系统细边框，无霓虹 */
 html[data-app-shell="desktop"] .genre-chip-band {
   margin-top: 10px;
 }
@@ -601,132 +586,128 @@ html[data-app-shell="desktop"] .filter-chip {
   min-width: 44px;
   min-height: 44px;
   padding: 0 12px;
-  border-radius: 4px;
-  border: 1px solid #2d333b;
-  background: #161b22;
-  color: #8b949e;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
   font-size: 12px;
   font-weight: 450;
   box-shadow: none;
   transform: none;
-  transition: color .1s ease, background-color .1s ease, border-color .1s ease;
+  transition: color .12s ease, background-color .12s ease, border-color .12s ease;
 }
 
 html[data-app-shell="desktop"] .genre-chip:hover,
 html[data-app-shell="desktop"] .filter-chip:hover {
-  color: #f0f6fc;
-  background: #21262d;
-  border-color: #484f58;
+  color: var(--text);
+  background: var(--surface-raised);
+  border-color: var(--border-strong);
   transform: none;
 }
 
 html[data-app-shell="desktop"] .genre-chip.selected,
 html[data-app-shell="desktop"] .filter-chip.active {
-  background: #2d333b;
-  border-color: #444c56;
-  color: #ffffff;
+  background: var(--surface-selected);
+  border-color: var(--accent-border);
+  color: var(--accent-strong);
   box-shadow: none;
+  font-weight: 600;
 }
 
-/* 发现页海报墙（保留片库海报，但去除网页悬浮动效） */
 html[data-app-shell="desktop"] .trending-list button:hover .trending-poster,
 html[data-app-shell="desktop"] .trending-list button:focus-visible .trending-poster,
 html[data-app-shell="desktop"] .trending-poster {
-  transform: none !important;
-  box-shadow: none !important;
-  border-radius: 4px;
-  border: 1px solid #21262d;
+  transform: none;
+  box-shadow: none;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
 }
 
 html[data-app-shell="desktop"] .trending-list button:hover .trending-poster {
-  border-color: #38414e;
+  border-color: var(--accent-border);
 }
 
 html[data-app-shell="desktop"] .trending-list button:hover strong {
-  color: #f0f6fc;
+  color: var(--accent-strong);
 }
 
 html[data-app-shell="desktop"] .discovery-poster-card,
 html[data-app-shell="desktop"] .discovery-poster-card:hover {
-  transform: none !important;
-  box-shadow: none !important;
+  transform: none;
+  box-shadow: none;
 }
 
 html[data-app-shell="desktop"] .discovery-poster-frame {
-  border-radius: 4px;
-  border: 1px solid #21262d;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
   box-shadow: none;
 }
 
 html[data-app-shell="desktop"] .discovery-poster-card:hover .discovery-poster-frame {
-  border-color: #38414e;
+  border-color: var(--accent-border);
 }
 
-/* 结果筛选栏 */
 html[data-app-shell="desktop"] .discovery-filter-bar {
   margin-bottom: 8px;
   padding-bottom: 6px;
-  border-bottom: 1px solid #1c2024;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-/* 发现结果行：扁平列表行，选中整行微亮实底，禁止发光绿条 */
 html[data-app-shell="desktop"] .result-row {
-  grid-template-columns: 48px minmax(0, 1fr) auto !important;
-  min-height: 64px !important;
-  gap: 12px !important;
-  padding: 6px 10px !important;
-  margin-bottom: 0 !important;
-  border: none !important;
-  border-bottom: 1px solid #1c2024 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  transform: none !important;
-  transition: background-color .1s ease !important;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  min-height: 64px;
+  gap: 12px;
+  padding: 8px 10px;
+  margin-bottom: 0;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  transition: background-color .1s ease;
 }
 
 html[data-app-shell="desktop"] .result-row:hover {
-  background: #161b22 !important;
-  border-color: #1c2024 !important;
-  transform: none !important;
-  box-shadow: none !important;
+  background: var(--surface);
+  transform: none;
+  box-shadow: none;
 }
 
 html[data-app-shell="desktop"] .result-row.selected {
-  background: #1c2128 !important;
-  border-color: #1c2024 !important;
-  box-shadow: none !important;
-  transform: none !important;
+  background: var(--surface-selected);
+  box-shadow: inset 2px 0 var(--accent);
+  transform: none;
 }
 
 html[data-app-shell="desktop"] .result-row .poster-wrap {
   width: 48px;
   height: 68px;
-  border-radius: 3px;
-  border: 1px solid #21262d;
-  background: #161b22;
+  min-height: 68px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
 }
 
 html[data-app-shell="desktop"] .result-title {
   font-size: 13.5px;
   font-weight: 550;
-  color: #f0f6fc;
+  color: var(--text);
 }
 
 html[data-app-shell="desktop"] .spec-badge {
   font-size: 12px;
   padding: 1px 5px;
-  border-radius: 3px;
-  border: 1px solid #30363d;
-  background: #161b22;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--surface);
   font-weight: 500;
-  color: #8b949e;
+  color: var(--text-secondary);
 }
 
-/* 检查面板 (Inspector) */
 html[data-app-shell="desktop"] .detail-panel {
-  background: #111417;
-  border-left: 1px solid #1c2024;
+  background: var(--surface-panel);
+  border-left: 1px solid var(--border-subtle);
   border-radius: 0;
   box-shadow: none;
   padding: 14px 16px;
@@ -734,126 +715,120 @@ html[data-app-shell="desktop"] .detail-panel {
 
 html[data-app-shell="desktop"] .detail-poster-backdrop,
 html[data-app-shell="desktop"] .detail-poster-vignette {
-  display: none !important;
+  display: none;
 }
 
 html[data-app-shell="desktop"] .detail-fact-card {
-  border: 1px solid #21262d;
-  border-radius: 4px;
-  background: #161b22;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   padding: 8px 10px;
   box-shadow: none;
 }
 
 /* ==========================================================================
-   7. 任务页 (Transfer Queue) - 桌面工具面板，分段控制与平铺行
+   7. 任务页（桌面工具面板，分段控制与平铺行）
    ========================================================================== */
 html[data-app-shell="desktop"] .task-layout {
   gap: 14px;
 }
 
 html[data-app-shell="desktop"] .task-list {
-  background: #111417;
-  border: 1px solid #1c2024;
-  border-radius: 6px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
   padding: 4px 0;
 }
 
-/* 分段控制器替代网页 Tab */
 html[data-app-shell="desktop"] .task-scope-toggle {
   display: inline-flex;
   padding: 2px;
-  border-radius: 5px;
-  background: #161b22;
-  border: 1px solid #262c34;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
   gap: 2px;
 }
 
 html[data-app-shell="desktop"] .task-scope-toggle button {
   min-height: 44px;
   padding: 0 12px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   border: none;
   background: transparent;
-  color: #8b949e;
+  color: var(--text-muted);
   font-size: 12px;
   font-weight: 500;
   transition: color .1s ease, background-color .1s ease;
 }
 
 html[data-app-shell="desktop"] .task-scope-toggle button[aria-pressed="true"] {
-  background: #2d333b;
-  color: #ffffff;
+  background: var(--surface-highest);
+  color: var(--text);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 html[data-app-shell="desktop"] .task-filter-bar {
   padding: 4px 10px 8px;
-  border-bottom: 1px solid #1c2024;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 html[data-app-shell="desktop"] .task-group-heading {
   padding: 6px 12px 4px;
   font-size: 12px;
   font-weight: 600;
-  color: #6e7681;
+  color: var(--text-muted);
 }
 
-/* 任务列表行：平铺无描边，选中无绿色发光 */
 html[data-app-shell="desktop"] .task-row {
-  min-height: 50px !important;
-  padding: 8px 12px !important;
-  margin-bottom: 0 !important;
-  border: none !important;
-  border-bottom: 1px solid #1c2024 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  transform: none !important;
-  transition: background-color .1s ease !important;
+  min-height: 50px;
+  padding: 8px 12px;
+  margin-bottom: 0;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  transition: background-color .1s ease;
 }
 
 html[data-app-shell="desktop"] .task-row:hover {
-  background: #161b22 !important;
-  border-color: #1c2024 !important;
-  transform: none !important;
-  box-shadow: none !important;
+  background: var(--surface);
+  transform: none;
+  box-shadow: none;
 }
 
 html[data-app-shell="desktop"] .task-row.selected {
-  background: #1c2128 !important;
-  border-color: #1c2024 !important;
-  box-shadow: none !important;
-  transform: none !important;
+  background: var(--surface-selected);
+  box-shadow: inset 2px 0 var(--accent);
+  transform: none;
 }
 
 html[data-app-shell="desktop"] .task-copy strong {
   font-size: 13px;
   font-weight: 600;
-  color: #f0f6fc;
+  color: var(--text);
 }
 
 html[data-app-shell="desktop"] .task-copy small {
   font-size: 12px;
-  color: #8b949e;
+  color: var(--text-muted);
 }
 
-/* 进度条：强调色 #34d399 做进度点缀 */
 html[data-app-shell="desktop"] .task-progress-bar {
-  background: #21262d;
+  background: var(--surface-highest);
   height: 4px;
   border-radius: 2px;
 }
 
 html[data-app-shell="desktop"] .task-progress-fill {
-  background: #34d399;
+  background: var(--accent);
 }
 
-/* 任务详情面板 */
 html[data-app-shell="desktop"] .task-detail {
-  background: #111417;
-  border: 1px solid #1c2024;
-  border-radius: 6px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
   padding: 14px;
   box-shadow: none;
 }
@@ -861,9 +836,9 @@ html[data-app-shell="desktop"] .task-detail {
 html[data-app-shell="desktop"] .task-pipeline {
   margin: 10px 0;
   padding: 8px 10px;
-  border: 1px solid #21262d;
-  border-radius: 4px;
-  background: #161b22;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
 }
 
 html[data-app-shell="desktop"] .pipeline-step .step-circle {
@@ -873,50 +848,48 @@ html[data-app-shell="desktop"] .pipeline-step .step-circle {
 }
 
 html[data-app-shell="desktop"] .event-list {
-  background: #0d1013;
-  border: 1px solid #21262d;
-  border-radius: 4px;
+  background: var(--canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
   padding: 6px 10px;
 }
 
 /* ==========================================================================
-   8. 订阅页 (Subscription View) - 密、平、表单精简
+   8. 订阅页（紧凑平铺与表单精简）
    ========================================================================== */
 html[data-app-shell="desktop"] .subscription-list {
-  background: #111417;
-  border: 1px solid #1c2024;
-  border-radius: 6px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
   padding: 4px 0;
 }
 
 html[data-app-shell="desktop"] .subscription-row {
-  min-height: 50px !important;
-  padding: 8px 12px !important;
-  margin-bottom: 0 !important;
-  border: none !important;
-  border-bottom: 1px solid #1c2024 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  transform: none !important;
-  transition: background-color .1s ease !important;
+  min-height: 50px;
+  padding: 8px 12px;
+  margin-bottom: 0;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  transition: background-color .1s ease;
 }
 
 html[data-app-shell="desktop"] .subscription-row:hover {
-  background: #161b22 !important;
-  border-color: #1c2024 !important;
+  background: var(--surface);
 }
 
 html[data-app-shell="desktop"] .subscription-row.selected {
-  background: #1c2128 !important;
-  border-color: #1c2024 !important;
-  box-shadow: none !important;
+  background: var(--surface-selected);
+  box-shadow: inset 2px 0 var(--accent);
 }
 
 html[data-app-shell="desktop"] .subscription-editor {
-  background: #111417;
-  border: 1px solid #1c2024;
-  border-radius: 6px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
   padding: 14px;
   box-shadow: none;
 }
@@ -929,42 +902,42 @@ html[data-app-shell="desktop"] .subscription-editor input,
 html[data-app-shell="desktop"] .subscription-editor select {
   min-height: 44px;
   height: 44px;
-  border-radius: 4px;
-  border: 1px solid #30363d;
-  background: #161b22;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
   font-size: 13px;
-  color: #f0f6fc;
+  color: var(--text);
 }
 
 html[data-app-shell="desktop"] .subscription-sources,
 html[data-app-shell="desktop"] .subscription-advanced {
-  border: 1px solid #21262d;
-  border-radius: 4px;
-  background: #0d1013;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
   margin-top: 10px;
 }
 
 /* ==========================================================================
-   9. 媒体库 (Library View) - Infuse 片库感，贴顶控制条与海报墙
+   9. 媒体库（Infuse 片库感，贴顶控制条与统一海报圆角）
    ========================================================================== */
 html[data-app-shell="desktop"] .library-header-bar {
-  margin: 0 -16px 12px !important;
-  padding: 8px 16px !important;
-  border-radius: 0 !important;
-  background: #111417 !important;
-  border: none !important;
-  border-bottom: 1px solid #1c2024 !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  box-shadow: none !important;
+  margin: 0 -16px 12px;
+  padding: 8px 16px;
+  border-radius: 0;
+  background: var(--surface-panel);
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
 }
 
 html[data-app-shell="desktop"] .library-scope-switch {
   display: inline-flex;
   padding: 2px;
-  border-radius: 5px;
-  background: #161b22;
-  border: 1px solid #262c34;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
   gap: 2px;
 }
 
@@ -972,17 +945,17 @@ html[data-app-shell="desktop"] .scope-switch-btn {
   min-height: 26px;
   height: 26px;
   padding: 0 10px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   font-size: 12px;
   font-weight: 500;
   background: transparent;
-  color: #8b949e;
+  color: var(--text-muted);
   border: none;
 }
 
 html[data-app-shell="desktop"] .scope-switch-btn.active {
-  background: #2d333b;
-  color: #ffffff;
+  background: var(--surface-highest);
+  color: var(--text);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
@@ -990,75 +963,72 @@ html[data-app-shell="desktop"] .library-tab-pill {
   min-height: 28px;
   height: 28px;
   padding: 0 10px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   border: 1px solid transparent;
   background: transparent;
   font-size: 12.5px;
-  color: #8b949e;
+  color: var(--text-muted);
   box-shadow: none;
   transform: none;
 }
 
 html[data-app-shell="desktop"] .library-tab-pill:hover {
-  color: #f0f6fc;
-  background: #161b22;
-  border-color: #30363d;
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--border);
 }
 
 html[data-app-shell="desktop"] .library-tab-pill.active {
-  color: #ffffff;
-  background: #21262d;
-  border-color: #30363d;
+  color: var(--accent-strong);
+  background: var(--surface-selected);
+  border-color: var(--accent-border);
   box-shadow: none;
 }
 
 html[data-app-shell="desktop"] .library-inline-search {
   min-height: 32px;
   height: 32px;
-  border-radius: 4px;
-  border: 1px solid #30363d;
-  background: #161b22;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
 }
 
 html[data-app-shell="desktop"] .library-inline-search input {
   font-size: 12px;
 }
 
-/* 保留海报墙，但去除 hover 浮空晃动与炫光 */
 html[data-app-shell="desktop"] .library-poster-card {
-  transform: none !important;
-  box-shadow: none !important;
+  transform: none;
+  box-shadow: none;
 }
 
 html[data-app-shell="desktop"] .library-poster-frame {
-  border-radius: 4px;
-  border: 1px solid #21262d;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
   box-shadow: none;
 }
 
 html[data-app-shell="desktop"] .library-poster-card:hover .library-poster-frame {
-  border-color: #38414e;
+  border-color: var(--accent-border);
 }
 
 html[data-app-shell="desktop"] .poster-title {
   font-size: 13px;
   font-weight: 550;
-  color: #f0f6fc;
+  color: var(--text);
 }
 
-/* 详情抽屉 */
 html[data-app-shell="desktop"] .library-detail {
-  background: #111417;
-  border-left: 1px solid #1c2024;
+  background: var(--surface-panel);
+  border-left: 1px solid var(--border-subtle);
   box-shadow: none;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 html[data-app-shell="desktop"] .detail-hero-backdrop-wrap,
 html[data-app-shell="desktop"] .detail-ambient-backdrop {
-  opacity: 0.25 !important;
-  filter: none !important;
+  opacity: 0.3;
 }
 
 html[data-app-shell="desktop"] .library-detail-heading h2 {
@@ -1068,82 +1038,82 @@ html[data-app-shell="desktop"] .library-detail-heading h2 {
 }
 
 html[data-app-shell="desktop"] .library-detail-poster {
-  border-radius: 6px;
-  box-shadow: none;
-  border-color: #21262d;
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  border-color: var(--border-subtle);
 }
 
 /* ==========================================================================
-   10. 系统设置与运维 (Settings & Ops) - 系统首选项风格
+   10. 系统设置与运维（系统首选项风格）
    ========================================================================== */
 html[data-app-shell="desktop"] .settings-view .view-header {
-  height: 0 !important;
-  min-height: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: none !important;
-  overflow: hidden !important;
+  height: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  overflow: hidden;
 }
 
 html[data-app-shell="desktop"] .settings-toolbar {
-  margin: 0 -16px 14px !important;
-  padding: 6px 16px !important;
-  background: #111417 !important;
-  border-bottom: 1px solid #1c2024 !important;
+  margin: 0 -16px 14px;
+  padding: 6px 16px;
+  background: var(--surface-panel);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 html[data-app-shell="desktop"] .settings-tabs {
-  margin: 0 !important;
-  padding: 0 !important;
-  background: transparent !important;
-  border: none !important;
-  gap: 4px !important;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  gap: 4px;
 }
 
 html[data-app-shell="desktop"] .settings-tabs button {
   min-height: 44px;
   padding: 0 12px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   border: 1px solid transparent;
   background: transparent;
   font-size: 12.5px;
   font-weight: 500;
-  color: #8b949e;
+  color: var(--text-muted);
 }
 
 html[data-app-shell="desktop"] .settings-tabs button[aria-selected="true"] {
-  background: #21262d;
-  border-color: #30363d;
-  color: #ffffff;
+  background: var(--surface-selected);
+  border-color: var(--accent-border);
+  color: var(--accent-strong);
 }
 
 html[data-app-shell="desktop"] .service-card,
 html[data-app-shell="desktop"] .diagnostic-block {
-  border-radius: 6px;
-  border: 1px solid #21262d;
-  background: #111417;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel);
   box-shadow: none;
   transform: none;
 }
 
 html[data-app-shell="desktop"] .service-card:hover {
-  background: #161b22;
-  border-color: #30363d;
+  background: var(--surface);
+  border-color: var(--border);
   transform: none;
   box-shadow: none;
 }
 
 html[data-app-shell="desktop"] .provider-settings fieldset {
-  border-radius: 6px;
-  border: 1px solid #21262d;
-  background: #111417;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel);
   padding: 14px 16px;
 }
 
 html[data-app-shell="desktop"] .provider-settings legend {
   font-size: 13px;
   font-weight: 600;
-  color: #c9d1d9;
+  color: var(--text-secondary);
   text-transform: none;
 }
 
@@ -1151,65 +1121,65 @@ html[data-app-shell="desktop"] .provider-settings input,
 html[data-app-shell="desktop"] .password-form input {
   min-height: 44px;
   height: 44px;
-  border-radius: 4px;
-  border: 1px solid #30363d;
-  background: #161b22;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
   font-size: 13px;
-  color: #f0f6fc;
+  color: var(--text);
 }
 
 html[data-app-shell="desktop"] .password-form {
-  background: #111417;
-  border: 1px solid #21262d;
-  border-radius: 6px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
   padding: 16px;
 }
 
 html[data-app-shell="desktop"] .operations-view .view-heading {
-  margin: 0 -16px 12px !important;
-  padding: 8px 16px !important;
-  background: #111417 !important;
-  border-bottom: 1px solid #1c2024 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
+  margin: 0 -16px 12px;
+  padding: 8px 16px;
+  background: var(--surface-panel);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
 }
 
 /* ==========================================================================
-   11. 全局命令面板 (Spotlight 风格)
+   11. 全局命令面板与快捷键弹窗（Spotlight 风格）
    ========================================================================== */
-html[data-app-shell="desktop"] .command-palette-backdrop {
-  background: rgba(0, 0, 0, 0.35) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  padding-top: clamp(48px, 12vh, 100px) !important;
-  align-items: flex-start !important;
+html[data-app-shell="desktop"] .command-palette-backdrop,
+html[data-app-shell="desktop"] .shortcuts-backdrop {
+  background: rgba(7, 8, 10, 0.56);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  padding-top: clamp(48px, 12vh, 100px);
+  align-items: flex-start;
 }
 
 html[data-app-shell="desktop"] .command-palette-modal {
-  max-width: 520px !important;
-  width: min(92vw, 520px) !important;
-  border-radius: 8px !important;
-  border: 1px solid #30363d !important;
-  background: #161b22 !important;
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.06) !important;
-  overflow: hidden !important;
+  max-width: 520px;
+  width: min(92vw, 520px);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.72), 0 0 0 1px var(--border-subtle);
+  overflow: hidden;
 }
 
 html[data-app-shell="desktop"] .command-palette-search-bar {
   min-height: 44px;
   height: 44px;
   padding: 0 12px;
-  background: #111417;
-  border-bottom: 1px solid #21262d;
+  background: var(--surface-panel);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 html[data-app-shell="desktop"] .command-palette-input {
   font-size: 13px;
-  color: #f0f6fc;
+  color: var(--text);
 }
 
-/* 隐藏网页式右上角 Esc 按钮与底部宣传语 */
 html[data-app-shell="desktop"] .command-palette-close-btn,
 html[data-app-shell="desktop"] .command-palette-brand {
   display: none !important;
@@ -1218,163 +1188,74 @@ html[data-app-shell="desktop"] .command-palette-brand {
 html[data-app-shell="desktop"] .command-palette-item {
   min-height: 36px;
   padding: 6px 10px;
-  border-radius: 5px;
-  border: none !important;
-  color: #c9d1d9;
+  border-radius: var(--radius-sm);
+  border: none;
+  color: var(--text-secondary);
   font-size: 13px;
 }
 
 html[data-app-shell="desktop"] .command-palette-item:hover,
 html[data-app-shell="desktop"] .command-palette-item.selected {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #ffffff !important;
+  background: var(--surface-selected);
+  color: var(--text);
 }
 
 html[data-app-shell="desktop"] .command-palette-item.selected .command-item-icon {
-  color: #ffffff !important;
+  color: var(--accent-strong);
 }
 
 html[data-app-shell="desktop"] .command-palette-footer {
   min-height: 28px;
   height: 28px;
   padding: 0 10px;
-  background: #111417;
-  border-top: 1px solid #21262d;
+  background: var(--surface-panel);
+  border-top: 1px solid var(--border-subtle);
 }
 
 html[data-app-shell="desktop"] .command-palette-hints {
   font-size: 12px;
-  color: #6e7681;
+  color: var(--text-muted);
 }
 
 html[data-app-shell="desktop"] .command-palette-hints kbd {
   font-size: 12px;
   padding: 1px 4px;
-  background: #1c2128;
-  border-color: #30363d;
-}
-
-/* 快捷键帮助面板 */
-html[data-app-shell="desktop"] .shortcuts-backdrop {
-  background: rgba(0, 0, 0, 0.35) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  padding-top: clamp(48px, 12vh, 100px) !important;
-  align-items: flex-start !important;
+  background: var(--surface-raised);
+  border-color: var(--border);
 }
 
 html[data-app-shell="desktop"] .shortcuts-modal {
-  max-width: 480px !important;
-  width: min(92vw, 480px) !important;
-  border-radius: 8px !important;
-  border: 1px solid #30363d !important;
-  background: #161b22 !important;
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.06) !important;
+  max-width: 480px;
+  width: min(92vw, 480px);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.72), 0 0 0 1px var(--border-subtle);
 }
 
 html[data-app-shell="desktop"] .shortcuts-header {
   height: 40px;
-  background: #111417;
-  border-bottom: 1px solid #21262d;
+  background: var(--surface-panel);
+  border-bottom: 1px solid var(--border-subtle);
   padding: 0 12px;
 }
 
 /* ==========================================================================
-   12. 登录面板 (系统级锁屏面板，无 slogan，无芯片，无脚注)
-   ========================================================================== */
-html[data-app-shell="desktop"] .auth-shell {
-  background: #0a0c0e;
-  display: grid;
-  place-content: center;
-  min-height: 100dvh;
-}
-
-html[data-app-shell="desktop"] .auth-center-wrap {
-  width: min(100%, 280px);
-  gap: 12px;
-  margin: 0 auto;
-}
-
-html[data-app-shell="desktop"] .auth-hero-brand {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-
-html[data-app-shell="desktop"] .auth-hero-mark {
-  width: 32px;
-  height: 32px;
-  margin-bottom: 2px;
-  border-radius: 6px;
-  background: #161b22;
-  border: 1px solid #262c34;
-  display: grid;
-  place-items: center;
-  color: #8b949e;
-}
-
-html[data-app-shell="desktop"] .auth-hero-mark svg {
-  width: 18px;
-  height: 18px;
-}
-
-html[data-app-shell="desktop"] .auth-hero-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: #f0f6fc;
-  letter-spacing: -0.01em;
-}
-
-html[data-app-shell="desktop"] .auth-panel {
-  padding: 14px 16px;
-  border-radius: 6px;
-  border: 1px solid #21262d;
-  background: #111417;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-}
-
-html[data-app-shell="desktop"] .auth-panel form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-html[data-app-shell="desktop"] .auth-panel form label {
-  font-size: 12px;
-  font-weight: 500;
-  color: #8b949e;
-}
-
-html[data-app-shell="desktop"] .password-field {
-  height: 44px;
-  border-radius: 4px;
-  border: 1px solid #30363d;
-  background: #161b22;
-  box-shadow: none;
-}
-
-html[data-app-shell="desktop"] .password-field input {
-  font-size: 13px;
-  color: #f0f6fc;
-}
-
-/* ==========================================================================
-   13. 媒体库首屏密度与霓虹克制（Windows / macOS 桌面端）
+   12. 媒体库首屏密度与克制微调（与 Web 共享同一套色彩和圆角家族）
    ========================================================================== */
 html[data-app-shell="desktop"] .library-hero-spotlight {
   min-height: 124px;
   margin-bottom: 14px;
   padding: 14px 18px;
-  border-radius: 8px;
-  border: 1px solid #21262d;
-  background: #111417;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel);
   box-shadow: none;
 }
 
 html[data-app-shell="desktop"] .spotlight-backdrop {
-  opacity: 0.26;
-  filter: blur(36px) brightness(0.32);
+  opacity: 0.28;
+  filter: blur(36px) brightness(0.35);
 }
 
 html[data-app-shell="desktop"] .spotlight-content {
@@ -1383,8 +1264,8 @@ html[data-app-shell="desktop"] .spotlight-content {
 
 html[data-app-shell="desktop"] .spotlight-poster-wrap {
   width: 72px;
-  border-radius: 5px;
-  border-color: #2d333b;
+  border-radius: var(--radius-sm);
+  border-color: var(--border-subtle);
   box-shadow: none;
 }
 
@@ -1394,21 +1275,21 @@ html[data-app-shell="desktop"] .spotlight-title {
 }
 
 html[data-app-shell="desktop"] .spotlight-play-btn {
-  border-radius: 6px;
-  transform: none !important;
-  box-shadow: none !important;
+  border-radius: var(--radius-sm);
+  transform: none;
+  box-shadow: none;
 }
 
 html[data-app-shell="desktop"] .spotlight-detail-btn {
-  border-radius: 6px;
-  background: #21262d;
-  border-color: #30363d;
-  color: #e6edf3;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
 }
 
 html[data-app-shell="desktop"] .spotlight-detail-btn:hover {
-  background: #282e37;
-  border-color: #484f58;
+  background: var(--surface-raised);
+  border-color: var(--border-strong);
 }
 
 html[data-app-shell="desktop"] .spotlight-dot.active {
@@ -1431,21 +1312,21 @@ html[data-app-shell="desktop"] .live-indicator {
 html[data-app-shell="desktop"] .continue-card {
   flex: 0 0 176px;
   gap: 4px;
-  transform: none !important;
+  transform: none;
 }
 
 html[data-app-shell="desktop"] .continue-card:hover {
-  transform: none !important;
+  transform: none;
 }
 
 html[data-app-shell="desktop"] .continue-card-poster {
-  border-radius: 6px;
-  border-color: #21262d;
+  border-radius: var(--radius-md);
+  border-color: var(--border-subtle);
   box-shadow: none;
 }
 
 html[data-app-shell="desktop"] .continue-card:hover .continue-card-poster {
-  border-color: #38414e;
+  border-color: var(--accent-border);
 }
 
 html[data-app-shell="desktop"] .continue-play-circle,
@@ -1456,12 +1337,11 @@ html[data-app-shell="desktop"] .continue-progress-fill {
 html[data-app-shell="desktop"] .library-filter-bar {
   margin-bottom: 14px;
   padding: 6px 10px;
-  border-radius: 6px;
-  border: 1px solid #1c2024;
-  background: #111417;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel);
 }
 
-/* 桌面端收敛规格徽章与状态芯片的霓虹发光，保留色彩区分 */
 html[data-app-shell="desktop"] .spec-badge.badge-res-4k,
 html[data-app-shell="desktop"] .spec-badge.badge-hdr-dv,
 html[data-app-shell="desktop"] .spec-badge.badge-hdr-standard,
@@ -1473,17 +1353,15 @@ html[data-app-shell="desktop"] .state-chip.verifying_playback {
   box-shadow: none;
 }
 
-/* 页内确认弹窗桌面端样式 */
 html[data-app-shell="desktop"] .confirm-dialog-backdrop {
-  background: rgba(0, 0, 0, 0.48);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  background: rgba(7, 8, 10, 0.56);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 html[data-app-shell="desktop"] .confirm-dialog {
-  border-radius: 8px;
-  border: 1px solid #30363d;
-  background: #161b22;
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.72);
 }
-

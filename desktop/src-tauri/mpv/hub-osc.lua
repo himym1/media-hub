@@ -8,10 +8,11 @@ local pending_pause = nil
 local painted_visible = true
 local pressed_id = nil
 
+-- ASS 颜色采用 BBGGRR 字节序，对应 docs/design/tokens.json 中性石墨 + 薄荷绿色板。
 local COLOR_BG = "&H0A0807&"
-local COLOR_TEXT = "&HEBF1F2&"
-local COLOR_MUTED = "&HBFC6C4&"
-local COLOR_DIM = "&H8E9296&"
+local COLOR_TEXT = "&HF8F6F4&"
+local COLOR_MUTED = "&HD6CCC5&"
+local COLOR_DIM = "&HAEA096&"
 local COLOR_ACCENT = "&H99D334&"
 local PAD = 28
 local BTN = 32

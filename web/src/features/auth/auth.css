@@ -1,110 +1,108 @@
+/* 登录解锁页：完全消费 index.css 统一中性石墨 + 薄荷绿设计令牌 */
 .auth-shell {
   position: relative;
   min-height: 100dvh;
   display: grid;
   place-content: center;
   padding: 24px 16px;
-  color: #f0f6fc;
-  background: #0a0c0e;
+  color: var(--text);
+  background: var(--canvas);
   overflow: hidden;
 }
 
 .auth-center-wrap {
   position: relative;
   z-index: 10;
-  width: min(100%, 280px);
+  width: min(100%, 312px);
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 12px;
+  gap: 16px;
   margin: 0 auto;
 }
 
-/* Hero Brand */
 .auth-hero-brand {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   text-align: center;
 }
 
 .auth-hero-mark {
-  width: 32px;
-  height: 32px;
-  margin-bottom: 2px;
-  border-radius: 6px;
-  background: #161b22;
-  border: 1px solid #262c34;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--surface-selected);
+  border: 1px solid var(--accent-border);
   display: grid;
   place-items: center;
-  color: #8b949e;
+  color: var(--accent-strong);
 }
 
 .auth-hero-mark svg {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
 }
 
 .auth-hero-title {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: #f0f6fc;
-  letter-spacing: -0.01em;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--text);
+  letter-spacing: 0.01em;
 }
 
-/* Flat Panel */
 .auth-panel {
   width: 100%;
-  padding: 14px 16px;
-  border-radius: 6px;
-  border: 1px solid #21262d;
-  background: #111417;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 
 .auth-panel form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .auth-panel label {
   font-size: 12px;
   font-weight: 500;
-  color: #8b949e;
+  color: var(--text-muted);
 }
 
-/* Password Input Field */
 .password-field {
   position: relative;
   display: flex;
   align-items: center;
   height: 44px;
   min-height: 44px;
-  padding: 0 0 0 10px;
-  border-radius: 4px;
-  border: 1px solid #30363d;
-  background: #161b22;
+  padding: 0 0 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-input);
   box-shadow: none;
-  transition: border-color .15s ease;
+  transition: border-color .15s ease, box-shadow .15s ease;
 }
 
 .password-field:focus-within {
-  border-color: #388bfd;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-subtle);
 }
 
 .password-icon {
   display: grid;
   place-items: center;
-  color: #6e7681;
+  color: var(--text-muted);
   margin-right: 8px;
   flex-shrink: 0;
 }
 
 .password-field:focus-within .password-icon {
-  color: #8b949e;
+  color: var(--accent-strong);
 }
 
 .password-field input {
@@ -112,7 +110,7 @@
   min-width: 0;
   height: 100%;
   padding: 0;
-  color: #f0f6fc;
+  color: var(--text);
   border: 0;
   outline: 0;
   background: transparent;
@@ -121,11 +119,10 @@
 }
 
 .password-field input::placeholder {
-  color: #6e7681;
+  color: var(--text-muted);
   font-size: 13px;
 }
 
-/* Toggle Password Visibility Button (>= 44x44px) */
 .password-toggle-btn {
   display: grid;
   place-items: center;
@@ -134,25 +131,24 @@
   min-width: 44px;
   min-height: 44px;
   padding: 0;
-  color: #6e7681;
+  color: var(--text-muted);
   border: 0;
   background: transparent;
   cursor: pointer;
   flex-shrink: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   transition: color .15s ease;
 }
 
 .password-toggle-btn:hover {
-  color: #c9d1d9;
+  color: var(--text);
 }
 
 .password-toggle-btn:focus-visible {
-  outline: 2px solid #388bfd;
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
-/* Login Action Button (>= 44px min-height) */
 .login-button {
   display: inline-flex;
   align-items: center;
@@ -161,66 +157,55 @@
   width: 100%;
   height: 44px;
   min-height: 44px;
-  margin-top: 2px;
+  margin-top: 4px;
   padding: 0 14px;
-  border-radius: 5px;
-  border: 1px solid #30363d;
-  background: #21262d;
-  color: #f0f6fc;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-border);
+  background: var(--accent);
+  color: var(--accent-ink);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 650;
   box-shadow: none;
-  transform: none;
   cursor: pointer;
-  transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+  transition: background-color .15s ease, border-color .15s ease, opacity .15s ease;
 }
 
 .login-button:hover:not(:disabled) {
-  background: #282e37;
-  border-color: #484f58;
-  color: #ffffff;
-  transform: none;
-  box-shadow: none;
-}
-
-.login-button:active:not(:disabled) {
-  background: #1b1f24;
-  transform: none;
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--accent-ink);
 }
 
 .login-button:focus-visible {
-  outline: 2px solid #388bfd;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
 .login-button:disabled,
 .password-field input:disabled {
-  opacity: 0.38;
+  opacity: 0.42;
   cursor: not-allowed;
-  transform: none;
 }
 
-/* Error / Info Message */
 .auth-message-box {
-  margin-top: 10px;
-  padding: 8px 10px;
-  border: 1px solid #5a1e1e;
-  border-radius: 4px;
-  background: #1f1315;
-  color: #f85149;
+  margin-top: 12px;
+  padding: 9px 11px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  border-radius: var(--radius-sm);
+  background: var(--error-subtle);
+  color: var(--error);
   font-size: 12px;
   line-height: 1.45;
 }
 
-/* Loading fallback state */
 .auth-loading {
   min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  color: #8b949e;
-  background: #0a0c0e;
+  color: var(--text-muted);
+  background: var(--canvas);
   font-size: 13px;
 }
 
@@ -228,7 +213,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #388bfd;
+  background: var(--accent);
   animation: auth-loading-pulse 1.5s ease-in-out infinite;
 }
 

@@ -5,9 +5,11 @@ Media Hub is a self-hosted control plane for searching media resources, transfer
 The monorepo contains:
 
 - `backend/`: Go API, SQLite persistence, provider adapters, and the workflow runner.
-- `web/`: React, TypeScript, Vite, and TanStack Query client.
-- `android/`: Native Kotlin, Jetpack Compose, and project-owned `MediaHub*` UI wrappers.
-- `api/`: The OpenAPI contract shared by both clients.
+- `web/`: React, TypeScript, Vite, and TanStack Query responsive client (desktop browser + mobile web).
+- `desktop/`: Tauri 2 desktop shell for Windows (NSIS/MSI) and macOS (DMG), reusing the Web UI and pairing with native `mpv` playback.
+- `android/`: Native Kotlin, Jetpack Compose, and project-owned `MediaHub*` UI wrappers covering phones, adaptive two-pane tablets, and Android TV / projector 10-foot viewing mode.
+- `api/`: The OpenAPI contract shared by all clients.
+- `docs/design/tokens.json` & `docs/design/ui-direction.md`: Cross-platform design tokens and visual rules.
 - `docs/deployment/private-deployment.md`: GHCR, NAS Compose, backup/restore, and Android release procedure.
 
 Media Hub never proxies media payloads. Playback remains a direct path from 115 CDN to the player.

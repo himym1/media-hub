@@ -18,13 +18,15 @@ Visual density: 6 / 10
 
 ## Visual Language
 
-- Web base: neutral graphite, not blue-black.
-- Android base: Material 3 dark surfaces. Large radii, tonal containers, and the official SearchBar / NavigationBar sit on a cool graphite canvas. Android primary is luminous blue (`#8AB4FF`) for contrast on dark surfaces.
-- Primary text: paper white.
-- Secondary text: cool neutral gray with WCAG AA contrast.
-- Signal accent: citrus mint on Web; Android primary is Material 3 blue on dark.
-- Success, warning, and error keep semantic colors and do not reuse the accent.
-- Poster artwork supplies most chromatic variation.
+全端共享同一份视觉令牌真相源 [`tokens.json`](tokens.json)（中性石墨暗色 + 统一薄荷绿主色体系）：
+
+- **Surface 阶梯（中性石墨，无冷蓝偏色也无暖灰混用）**：`sunken #07080A`（播放器底色）、`canvas #0B0D10`（主画布）、`panel #12151A`（侧栏/底栏/面板）、`card #181C22`（卡片/容器）、`elevated #20252D`（输入/抬升/悬停）、`highest #282E38`（选中胶囊/桌面悬停）、`selected #152E25`（主色微染选中底）。
+- **Border**：优先用明度差与极浅透明描边（`rgba(255,255,255,0.07)`），实色分隔使用 `#262C36`，强调交互边使用 `#3A4250`。
+- **Text**：主文字纸白 `#F4F6F8`、次级文字 `#C5CCD6`、辅助说明 `#96A0AE`（全表面满足 WCAG AA）、装饰弱化 `#67707D`。
+- **Brand Accent & Focus**：全端（Web、Desktop、Android 手机/平板、Android TV 与 mpv OSC）统一使用薄荷绿主色 `#34D399`、高亮/焦点环 `#6EE7B7`、主色上深墨字 `#042F21`。电视端与遥控器 D-pad 焦点使用 `#6EE7B7` 描边配柔和外发光与 `1.08x` 缩放。
+- **Semantic**：`info #60A5FA`、`success #34D399`、`warning #FBBF24`、`danger #F87171`，不复用未定义的第三套蓝或旧暖黄/旧荧光绿。
+- **Radius**：统一比例尺 `6 / 8 / 10 / 14 / 18 / pill`，桌面壳适度收紧为 `4 / 6 / 8 / 10 / 12px` 以匹配紧凑工具密度，但保持同一视觉家族。
+- Poster artwork supplies most chromatic variation; detail views use a restrained blurred backdrop scrim fading smoothly into `canvas`.
 - No decorative gradients, glow orbs, nested cards, or glass on every surface.
 
 ## Layout
@@ -120,7 +122,7 @@ MediaHubEmptyState
 MediaHubSmallTitle
 ```
 
-Direct Material 3 imports are restricted to `core/designsystem`, except the player overlay which owns the playback surface and Material Slider. Player chrome uses the same graphite surfaces and `#8AB4FF` accent as the rest of the app.
+Direct Material 3 imports are restricted to `core/designsystem`, except the player overlay which owns the playback surface and Material Slider. Player chrome uses the same neutral graphite surfaces and `#34D399` / `#6EE7B7` mint accent as the rest of the app.
 
 ## Interaction States
 

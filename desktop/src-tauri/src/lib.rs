@@ -341,7 +341,7 @@ pub fn run() {
                     .inner_size(1280.0, 800.0)
                     .min_inner_size(960.0, 620.0)
                     .theme(Some(tauri::Theme::Dark))
-                    .background_color(tauri::window::Color(13, 16, 19, 255));
+                    .background_color(tauri::window::Color(11, 13, 16, 255));
                 #[cfg(target_os = "macos")]
                 {
                     builder = builder
@@ -428,7 +428,7 @@ mod tests {
         assert!(source.contains("TitleBarStyle::Overlay"));
         assert!(source.contains("hidden_title(true)"));
         assert!(source.contains("Theme::Dark"));
-        assert!(source.contains("background_color(tauri::window::Color(13, 16, 19, 255))"));
+        assert!(source.contains("background_color(tauri::window::Color(11, 13, 16, 255))"));
         assert!(source.contains("min_inner_size(960.0, 620.0)"));
         assert!(source.contains("nav-discover"));
         assert!(source.contains("media-hub-navigate"));

@@ -1,5 +1,6 @@
 package com.mediahub.android.core.designsystem
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,10 +31,10 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -88,6 +89,7 @@ fun MediaHubTopAppBar(
     subtitle: String = "",
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
+    containerColor: Color = MaterialTheme.colorScheme.background,
 ) {
     TopAppBar(
         title = {
@@ -111,7 +113,7 @@ fun MediaHubTopAppBar(
         navigationIcon = navigationIcon,
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = containerColor,
             titleContentColor = MaterialTheme.colorScheme.onSurface,
             actionIconContentColor = MaterialTheme.colorScheme.onSurface,
             navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
@@ -235,7 +237,7 @@ fun MediaHubTabRow(
         }
     }
     if (options.size <= 4) {
-        TabRow(
+        PrimaryTabRow(
             selectedTabIndex = selectedIndex,
             modifier = modifier.fillMaxWidth(),
             containerColor = Color.Transparent,
@@ -245,7 +247,7 @@ fun MediaHubTabRow(
             tabs()
         }
     } else {
-        ScrollableTabRow(
+        PrimaryScrollableTabRow(
             selectedTabIndex = selectedIndex,
             modifier = modifier.fillMaxWidth(),
             containerColor = Color.Transparent,
@@ -274,11 +276,13 @@ fun MediaHubCard(
             color
         },
     )
+    val cardBorder = BorderStroke(1.dp, MediaHubColors.BorderSubtle)
     if (onClick == null) {
         Card(
             modifier = modifier,
             shape = MaterialTheme.shapes.large,
             colors = colors,
+            border = cardBorder,
             elevation = CardDefaults.cardElevation(defaultElevation = if (elevated) 1.dp else 0.dp),
         ) {
             Column(modifier = Modifier.padding(insideMargin), content = content)
@@ -289,6 +293,7 @@ fun MediaHubCard(
             modifier = modifier,
             shape = MaterialTheme.shapes.large,
             colors = colors,
+            border = cardBorder,
             elevation = CardDefaults.cardElevation(defaultElevation = if (elevated) 1.dp else 0.dp),
         ) {
             Column(modifier = Modifier.padding(insideMargin), content = content)
