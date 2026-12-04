@@ -438,6 +438,7 @@ func publicJob(job store.TransferJob) Job {
 		EpisodeStart: job.EpisodeStart, EpisodeEnd: job.EpisodeEnd,
 		MediaType: job.MediaType, TMDBID: job.TMDBID, Source: job.SourceID,
 		State: job.State, ErrorCode: job.ErrorCode, ErrorMessage: job.ErrorMessage,
+		Warning:   job.Warning,
 		Retryable: job.Retryable, Archived: job.ArchivedAt > 0, CreatedAt: time.Unix(job.CreatedAt, 0).UTC(),
 		UpdatedAt: time.Unix(job.UpdatedAt, 0).UTC(),
 	}

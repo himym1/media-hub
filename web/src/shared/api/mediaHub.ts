@@ -143,6 +143,7 @@ export type TransferJob = {
   state: TransferState
   errorCode?: string
   errorMessage?: string
+  warning?: string
   retryable: boolean
   archived: boolean
   createdAt: string

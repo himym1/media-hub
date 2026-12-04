@@ -388,6 +388,7 @@ h1 em { color: var(--accent); font-style: normal; }
 .task-copy strong { overflow: hidden; color: #f2f1eb; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .task-copy small { margin-top: 5px; color: var(--text-muted); font-size: 12px; }
 .task-copy .task-row-error { color: #e79999; white-space: normal; }
+.task-copy .task-row-warning { color: #e7bd73; white-space: normal; }
 .state-chip { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; color: #c9d693; border: 1px solid #4b5c34; border-radius: 5px; font-size: 12px; white-space: nowrap; }
 .state-chip.completed, .state-chip.healthy { color: #92cfb5; border-color: #355e50; }
 .state-chip.failed, .state-chip.needs_attention, .state-chip.unavailable { color: #e79999; border-color: #673e3e; }
@@ -417,6 +418,7 @@ h1 em { color: var(--accent); font-style: normal; }
 .task-detail-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
 .task-detail-heading h2 { max-width: 230px; color: #edece5; font-size: 20px; font-weight: 550; }
 .task-error { display: flex; align-items: center; gap: 9px; margin-top: 16px; padding: 11px; color: #e79999; border: 1px solid rgba(231, 153, 153, 0.25); border-radius: 6px; background: rgba(231, 153, 153, 0.05); font-size: 12px; }
+.task-warning { display: flex; align-items: flex-start; gap: 9px; margin-top: 16px; padding: 11px; color: #e7bd73; border: 1px solid rgba(231, 189, 115, 0.35); border-radius: 6px; background: rgba(231, 189, 115, 0.08); font-size: 12px; line-height: 1.45; }
 .notification-recovery { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px 10px; align-items: start; margin-top: 16px; padding: 12px 0; color: #f2bf67; border-top: 1px solid rgba(242, 191, 103, 0.2); border-bottom: 1px solid rgba(242, 191, 103, 0.2); }
 .notification-recovery > div { display: grid; gap: 3px; }
 .notification-recovery span { color: #858b88; font-size: 12px; }
@@ -2976,6 +2978,8 @@ button:active:not(:disabled),
 .task-copy strong { color: var(--text); font-size: 13px; }
 .task-copy small { color: var(--text-muted); font-size: 12px; }
 .task-copy .task-row-error { color: var(--error); }
+.task-copy .task-row-warning { color: var(--warning); }
+.task-warning { color: var(--warning); }
 .task-detail { position: sticky; top: 88px; max-height: calc(100dvh - 120px); overflow: auto; padding-left: 26px; border-color: var(--border); }
 .task-detail-heading h2 { color: var(--text); font-size: 20px; font-weight: 650; }
 .task-facts div { border-color: var(--border); }

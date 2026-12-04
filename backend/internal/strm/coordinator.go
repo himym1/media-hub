@@ -270,7 +270,8 @@ func (c *Coordinator) syncOneLibrary(ctx context.Context, input LibrarySyncInput
 	c.recordError(ctx, err)
 	if c.store != nil && !input.DryRun {
 		message := ""
-		if err != nil {
+		// 增量同步没有新视频时返回 ErrNoVideos，这不是失败。
+		if err != nil && !errors.Is(err, ErrNoVideos) {
 			message = publicError(err)
 		}
 		_ = c.store.InsertSTRMSyncRun(ctx, store.STRMSyncRun{
@@ -287,7 +288,7 @@ func (c *Coordinator) syncOneLibrary(ctx context.Context, input LibrarySyncInput
 			c.logger.Info("strm emby refresh failed", "mediaType", mediaType)
 		}
 	}
-	c.logger.Info("strm library sync finished", "mediaType", mediaType, "full", full, "dryRun", input.DryRun, "created", result.Created, "updated", result.Updated, "removed", result.Removed, "failed", err != nil)
+	c.logger.Info("strm library sync finished", "mediaType", mediaType, "full", full, "dryRun", input.DryRun, "created", result.Created, "updated", result.Updated, "removed", result.Removed, "failed", err != nil && !errors.Is(err, ErrNoVideos))
 	return result, err
 }
 

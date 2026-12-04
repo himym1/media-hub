@@ -15,6 +15,7 @@ type Job struct {
 	State        string    `json:"state"`
 	ErrorCode    string    `json:"errorCode,omitempty"`
 	ErrorMessage string    `json:"errorMessage,omitempty"`
+	Warning      string    `json:"warning,omitempty"`
 	Retryable    bool      `json:"retryable"`
 	Archived     bool      `json:"archived"`
 	CreatedAt    time.Time `json:"createdAt"`

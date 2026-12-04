@@ -68,6 +68,7 @@ type workflowStub struct {
 	idempotencyKey string
 	archivedList   bool
 	archivedSet    *bool
+	detail         workflow.JobDetail
 }
 
 func (*workflowStub) SelectionToken(search.Candidate) string { return "selection" }
@@ -82,8 +83,8 @@ func (stub *workflowStub) EnqueueShareImport(_ context.Context, _ int64, title, 
 	}
 	return workflow.Job{ID: "job-share", Title: title, MediaType: "adult", Source: "share", State: "queued", TMDBID: ""}, true, nil
 }
-func (*workflowStub) Get(context.Context, int64, string) (workflow.JobDetail, error) {
-	return workflow.JobDetail{}, nil
+func (stub *workflowStub) Get(context.Context, int64, string) (workflow.JobDetail, error) {
+	return stub.detail, nil
 }
 func (stub *workflowStub) List(_ context.Context, _ int64, _ int, archived bool) ([]workflow.Job, error) {
 	stub.archivedList = archived
@@ -691,6 +692,33 @@ func TestLocalSubtitleRouteServesSidecar(t *testing.T) {
 		!strings.Contains(recorder.Body.String(), "你好") ||
 		!strings.Contains(recorder.Header().Get("Content-Disposition"), "chi.srt") {
 		t.Fatalf("status=%d type=%q disp=%q body=%q", recorder.Code, recorder.Header().Get("Content-Type"), recorder.Header().Get("Content-Disposition"), recorder.Body.String())
+	}
+}
+
+func TestGetTransferReturnsWarningAndOmitsEmptyWarning(t *testing.T) {
+	warning := "播放验证未通过：媒体尚未具备播放信息"
+	provider := &workflowStub{detail: workflow.JobDetail{Job: workflow.Job{
+		ID: "job-warn", Title: "Show", MediaType: "series", Source: "frame", State: "completed",
+		Warning: warning, CreatedAt: time.Unix(100, 0).UTC(), UpdatedAt: time.Unix(200, 0).UTC(),
+	}}}
+	recorder := httptest.NewRecorder()
+	NewRouter("test-version", Dependencies{Auth: authStub{}, Workflow: provider}).ServeHTTP(
+		recorder, authenticatedRequest(http.MethodGet, "/api/v1/transfers/job-warn"),
+	)
+	if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), `"warning":"`+warning+`"`) {
+		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
+	}
+	if strings.Contains(recorder.Body.String(), "errorMessage") || strings.Contains(recorder.Body.String(), "errorCode") {
+		t.Fatalf("empty errors should be omitted: %s", recorder.Body.String())
+	}
+
+	provider.detail.Warning = ""
+	empty := httptest.NewRecorder()
+	NewRouter("test-version", Dependencies{Auth: authStub{}, Workflow: provider}).ServeHTTP(
+		empty, authenticatedRequest(http.MethodGet, "/api/v1/transfers/job-warn"),
+	)
+	if empty.Code != http.StatusOK || strings.Contains(empty.Body.String(), "warning") {
+		t.Fatalf("status=%d body=%s", empty.Code, empty.Body.String())
 	}
 }
 

@@ -1,0 +1,1 @@
+ALTER TABLE transfer_jobs ADD COLUMN warning TEXT NOT NULL DEFAULT '';

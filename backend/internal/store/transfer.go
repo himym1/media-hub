@@ -39,6 +39,7 @@ type TransferJob struct {
 	Attempts       int
 	ErrorCode      string
 	ErrorMessage   string
+	Warning        string
 	Retryable      bool
 	NextAttemptAt  int64
 	CreatedAt      int64
@@ -57,7 +58,7 @@ const transferColumns = `
 	id, user_id, idempotency_key, request_hash, selection_token,
 	source_id, candidate_id, title, year, season, episode_start, episode_end, media_type, tmdb_id, state, resume_state,
 	provider_token, emby_item_id,
-	attempts, error_code, error_message, retryable, next_attempt_at,
+	attempts, error_code, error_message, warning, retryable, next_attempt_at,
 	created_at, updated_at, archived_at`
 
 func (s *Store) CreateTransferJob(ctx context.Context, job TransferJob) (TransferJob, bool, error) {
@@ -269,10 +270,10 @@ func (s *Store) UpdateTransferJob(ctx context.Context, job TransferJob, expected
 	result, err := tx.ExecContext(ctx, `
 		UPDATE transfer_jobs SET
 			state = ?, resume_state = ?, provider_token = ?, emby_item_id = ?, attempts = ?, error_code = ?,
-			error_message = ?, retryable = ?, next_attempt_at = ?, updated_at = ?
+			error_message = ?, warning = ?, retryable = ?, next_attempt_at = ?, updated_at = ?
 		WHERE id = ? AND state = ?`,
 		job.State, job.ResumeState, job.ProviderToken, job.EmbyItemID, job.Attempts, job.ErrorCode,
-		job.ErrorMessage, job.Retryable, job.NextAttemptAt, job.UpdatedAt,
+		job.ErrorMessage, job.Warning, job.Retryable, job.NextAttemptAt, job.UpdatedAt,
 		job.ID, expectedState,
 	)
 	if err != nil {
@@ -331,13 +332,14 @@ func (s *Store) RetryTransferJob(ctx context.Context, userID int64, jobID string
 	job.ResumeState = ""
 	job.ErrorCode = ""
 	job.ErrorMessage = ""
+	job.Warning = ""
 	job.Retryable = false
 	job.Attempts = 0
 	job.NextAttemptAt = 0
 	job.UpdatedAt = now.UTC().Unix()
 	if _, err := tx.ExecContext(ctx, `
 		UPDATE transfer_jobs SET state = ?, resume_state = '', error_code = '',
-			error_message = '', retryable = 0, attempts = 0, next_attempt_at = 0, updated_at = ?
+			error_message = '', warning = '', retryable = 0, attempts = 0, next_attempt_at = 0, updated_at = ?
 		WHERE id = ?`, job.State, job.UpdatedAt, job.ID); err != nil {
 		return TransferJob{}, fmt.Errorf("retry transfer job: %w", err)
 	}
@@ -425,7 +427,7 @@ func scanTransfer(scanner transferScanner) (TransferJob, error) {
 		&job.ID, &job.UserID, &job.IdempotencyKey, &job.RequestHash, &job.SelectionToken,
 		&job.SourceID, &job.CandidateID, &job.Title, &job.Year, &job.Season, &job.EpisodeStart, &job.EpisodeEnd,
 		&job.MediaType, &job.TMDBID, &job.State, &job.ResumeState, &job.ProviderToken, &job.EmbyItemID,
-		&job.Attempts, &job.ErrorCode, &job.ErrorMessage, &retryable, &job.NextAttemptAt,
+		&job.Attempts, &job.ErrorCode, &job.ErrorMessage, &job.Warning, &retryable, &job.NextAttemptAt,
 		&job.CreatedAt, &job.UpdatedAt, &job.ArchivedAt,
 	); err != nil {
 		return TransferJob{}, err

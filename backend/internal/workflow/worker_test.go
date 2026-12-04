@@ -1071,6 +1071,327 @@ func assertTransferEvent(t *testing.T, service *Service, userID int64, jobID, me
 	return detail
 }
 
+func TestSelectSeriesPlaybackEpisode(t *testing.T) {
+	episodes := []emby.Episode{
+		{Item: emby.Item{ID: "ep-s2", Season: 2, Episode: 1}},
+		{Item: emby.Item{ID: "", Season: 1, Episode: 2}},
+		{Item: emby.Item{ID: "ep-s1e3", Season: 1, Episode: 3}},
+		{Item: emby.Item{ID: "ep-s1e1", Season: 1, Episode: 1}},
+	}
+	if got := selectSeriesPlaybackEpisode(episodes, store.TransferJob{Season: 1, EpisodeStart: 2, EpisodeEnd: 4}); got != "ep-s1e3" {
+		t.Fatalf("in range = %q", got)
+	}
+	if got := selectSeriesPlaybackEpisode(episodes, store.TransferJob{}); got != "ep-s1e1" {
+		t.Fatalf("first = %q", got)
+	}
+	if got := selectSeriesPlaybackEpisode(episodes, store.TransferJob{Season: 9, EpisodeStart: 1, EpisodeEnd: 2}); got != "ep-s1e1" {
+		t.Fatalf("fallback = %q", got)
+	}
+	if got := selectSeriesPlaybackEpisode(episodes, store.TransferJob{Season: 1, EpisodeStart: 3}); got != "ep-s1e3" {
+		t.Fatalf("open end = %q", got)
+	}
+	if got := selectSeriesPlaybackEpisode(episodes, store.TransferJob{Season: 1, EpisodeEnd: 1}); got != "ep-s1e1" {
+		t.Fatalf("open start = %q", got)
+	}
+	if got := selectSeriesPlaybackEpisode(nil, store.TransferJob{Season: 1}); got != "" {
+		t.Fatalf("empty = %q", got)
+	}
+	if got := selectSeriesPlaybackEpisode([]emby.Episode{{Item: emby.Item{Season: 1, Episode: 1}}}, store.TransferJob{}); got != "" {
+		t.Fatalf("blank id = %q", got)
+	}
+}
+
+func TestSeriesVerifyPlaybackUsesEpisodeID(t *testing.T) {
+	var playback []string
+	service, dataStore, userID := verifyingService(t, func(w http.ResponseWriter, request *http.Request) {
+		if request.Header.Get("X-Emby-Token") != "emby-key" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		switch request.URL.Path {
+		case "/Shows/series-1/Episodes":
+			_, _ = w.Write([]byte(`{"Items":[
+				{"Id":"episode-1","Name":"E1","Type":"Episode","ParentIndexNumber":1,"IndexNumber":1,"Path":"/library/a.strm"},
+				{"Id":"episode-2","Name":"E2","Type":"Episode","ParentIndexNumber":1,"IndexNumber":2,"Path":"/library/b.strm"},
+				{"Id":"episode-9","Name":"E9","Type":"Episode","ParentIndexNumber":2,"IndexNumber":1,"Path":"/library/c.strm"}
+			]}`))
+		case "/System/Info":
+			_, _ = w.Write([]byte(`{"Id":"server-1","ServerName":"Emby","Version":"4.9"}`))
+		case "/Items/episode-2/PlaybackInfo":
+			playback = append(playback, request.URL.Path)
+			_, _ = w.Write([]byte(`{"MediaSources":[{"Id":"media-source"}]}`))
+		default:
+			if strings.HasSuffix(request.URL.Path, "/PlaybackInfo") {
+				playback = append(playback, request.URL.Path)
+			}
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}, time.Time{})
+	loaded := insertVerifyingJob(t, dataStore, store.TransferJob{
+		ID: "job-series-playback", UserID: userID, IdempotencyKey: "series-playback",
+		Title: "Show", MediaType: "series", TMDBID: "321", Season: 1, EpisodeStart: 2, EpisodeEnd: 3,
+		EmbyItemID: "series-1", Warning: "旧警告",
+	})
+	if err := service.processJob(context.Background(), loaded); err != nil {
+		t.Fatal(err)
+	}
+	job, err := dataStore.TransferJob(context.Background(), userID, loaded.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job.State != "completed" || job.EmbyItemID != "series-1" || job.Warning != "" || job.ErrorCode != "" || job.ErrorMessage != "" || job.Retryable {
+		t.Fatalf("job=%#v", job)
+	}
+	if len(playback) != 1 || playback[0] != "/Items/episode-2/PlaybackInfo" {
+		t.Fatalf("playback=%v", playback)
+	}
+	assertTransferEvent(t, service, userID, job.ID, "播放信息已就绪")
+}
+
+func TestSeriesVerifyPlaybackWithoutEpisodesIsNotReady(t *testing.T) {
+	playback := 0
+	now := time.Unix(1_700_000_000, 0).UTC()
+	service, dataStore, userID := verifyingService(t, func(w http.ResponseWriter, request *http.Request) {
+		if request.Header.Get("X-Emby-Token") != "emby-key" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		switch request.URL.Path {
+		case "/Shows/series-1/Episodes":
+			_, _ = w.Write([]byte(`{"Items":[]}`))
+		case "/System/Info":
+			_, _ = w.Write([]byte(`{"Id":"server-1","ServerName":"Emby","Version":"4.9"}`))
+		default:
+			if strings.HasSuffix(request.URL.Path, "/PlaybackInfo") {
+				playback++
+			}
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}, now)
+	loaded := insertVerifyingJob(t, dataStore, store.TransferJob{
+		ID: "job-series-empty", UserID: userID, IdempotencyKey: "series-empty",
+		Title: "Show", MediaType: "series", EmbyItemID: "series-1", CreatedAt: now.Unix(),
+	})
+	if err := service.processJob(context.Background(), loaded); err != nil {
+		t.Fatal(err)
+	}
+	job, err := dataStore.TransferJob(context.Background(), userID, loaded.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job.State != "verifying_playback" || job.ErrorCode != "" || job.Warning != "" || job.NextAttemptAt != now.Add(syncPollDelay).Unix() || playback != 0 {
+		t.Fatalf("job=%#v playback=%d", job, playback)
+	}
+}
+
+func TestPlaybackVerificationEndsCompletedWithWarning(t *testing.T) {
+	t.Run("check exhausted", func(t *testing.T) {
+		service, dataStore, userID := verifyingService(t, playbackFailureHandler(t), time.Time{})
+		loaded := insertVerifyingJob(t, dataStore, store.TransferJob{
+			ID: "job-playback-exhausted", UserID: userID, IdempotencyKey: "playback-exhausted",
+			EmbyItemID: "movie-1", Attempts: 4,
+		})
+		if err := service.processJob(context.Background(), loaded); err != nil {
+			t.Fatal(err)
+		}
+		assertPlaybackWarning(t, service, dataStore, userID, loaded.ID, playbackCheckWarning)
+	})
+	t.Run("episode list exhausted", func(t *testing.T) {
+		service, dataStore, userID := verifyingService(t, func(w http.ResponseWriter, request *http.Request) {
+			w.WriteHeader(http.StatusInternalServerError)
+		}, time.Time{})
+		loaded := insertVerifyingJob(t, dataStore, store.TransferJob{
+			ID: "job-episode-list", UserID: userID, IdempotencyKey: "episode-list",
+			Title: "Show", MediaType: "series", EmbyItemID: "series-1", Attempts: 4,
+		})
+		if err := service.processJob(context.Background(), loaded); err != nil {
+			t.Fatal(err)
+		}
+		assertPlaybackWarning(t, service, dataStore, userID, loaded.ID, playbackCheckWarning)
+	})
+	t.Run("retries before warning", func(t *testing.T) {
+		service, dataStore, userID := verifyingService(t, playbackFailureHandler(t), time.Time{})
+		loaded := insertVerifyingJob(t, dataStore, store.TransferJob{
+			ID: "job-playback-retry", UserID: userID, IdempotencyKey: "playback-retry",
+			EmbyItemID: "movie-1",
+		})
+		if err := service.processJob(context.Background(), loaded); err != nil {
+			t.Fatal(err)
+		}
+		job, err := dataStore.TransferJob(context.Background(), userID, loaded.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if job.State != "verifying_playback" || job.Attempts != 1 || job.ErrorCode != "playback_check_failed" || job.Warning != "" || job.NextAttemptAt == 0 {
+			t.Fatalf("job=%#v", job)
+		}
+		assertTransferEvent(t, service, userID, job.ID, "等待自动重试")
+	})
+	t.Run("not ready", func(t *testing.T) {
+		created := time.Unix(1_700_000_000, 0).UTC()
+		service, dataStore, userID := verifyingService(t, func(w http.ResponseWriter, request *http.Request) {
+			if strings.HasSuffix(request.URL.Path, "/PlaybackInfo") {
+				_, _ = w.Write([]byte(`{"MediaSources":[]}`))
+				return
+			}
+			w.WriteHeader(http.StatusNotFound)
+		}, created.Add(25*time.Hour))
+		loaded := insertVerifyingJob(t, dataStore, store.TransferJob{
+			ID: "job-playback-wait", UserID: userID, IdempotencyKey: "playback-wait",
+			EmbyItemID: "movie-1", CreatedAt: created.Unix(),
+		})
+		if err := service.processJob(context.Background(), loaded); err != nil {
+			t.Fatal(err)
+		}
+		assertPlaybackWarning(t, service, dataStore, userID, loaded.ID, playbackNotReadyWarning)
+	})
+	t.Run("success clears warning", func(t *testing.T) {
+		service, dataStore, userID := verifyingService(t, func(w http.ResponseWriter, request *http.Request) {
+			if strings.HasSuffix(request.URL.Path, "/PlaybackInfo") {
+				_, _ = w.Write([]byte(`{"MediaSources":[{"Id":"media-source"}]}`))
+				return
+			}
+			w.WriteHeader(http.StatusNotFound)
+		}, time.Time{})
+		loaded := insertVerifyingJob(t, dataStore, store.TransferJob{
+			ID: "job-playback-ok", UserID: userID, IdempotencyKey: "playback-ok",
+			EmbyItemID: "movie-1", Warning: "旧警告", ErrorCode: "playback_check_failed", ErrorMessage: "无法读取播放信息",
+		})
+		if err := service.processJob(context.Background(), loaded); err != nil {
+			t.Fatal(err)
+		}
+		job, err := dataStore.TransferJob(context.Background(), userID, loaded.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if job.State != "completed" || job.Warning != "" || job.ErrorCode != "" || job.ErrorMessage != "" || job.Retryable {
+			t.Fatalf("job=%#v", job)
+		}
+	})
+	t.Run("adult skips", func(t *testing.T) {
+		playback := 0
+		service, dataStore, userID := verifyingService(t, func(w http.ResponseWriter, request *http.Request) {
+			if strings.HasSuffix(request.URL.Path, "/PlaybackInfo") {
+				playback++
+			}
+			w.WriteHeader(http.StatusInternalServerError)
+		}, time.Time{})
+		loaded := insertVerifyingJob(t, dataStore, store.TransferJob{
+			ID: "job-adult-verify", UserID: userID, IdempotencyKey: "adult-verify",
+			Title: "SSIS-001", MediaType: "adult", EmbyItemID: "adult-1", Warning: "旧警告",
+		})
+		if err := service.processJob(context.Background(), loaded); err != nil {
+			t.Fatal(err)
+		}
+		job, err := dataStore.TransferJob(context.Background(), userID, loaded.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if job.State != "completed" || job.Warning != "" || playback != 0 {
+			t.Fatalf("job=%#v playback=%d", job, playback)
+		}
+		assertTransferEvent(t, service, userID, job.ID, "成人库按标题入库，跳过播放验证")
+	})
+}
+
+func playbackFailureHandler(t *testing.T) http.HandlerFunc {
+	t.Helper()
+	return func(w http.ResponseWriter, request *http.Request) {
+		if strings.HasSuffix(request.URL.Path, "/PlaybackInfo") {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}
+}
+
+func assertPlaybackWarning(t *testing.T, service *Service, dataStore *store.Store, userID int64, jobID, warning string) {
+	t.Helper()
+	job, err := dataStore.TransferJob(context.Background(), userID, jobID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job.State != "completed" || job.Retryable || job.ErrorCode != "" || job.ErrorMessage != "" || job.Warning != warning || job.ResumeState != "" {
+		t.Fatalf("job=%#v", job)
+	}
+	assertTransferEvent(t, service, userID, jobID, warning)
+}
+
+func verifyingService(t *testing.T, handler http.HandlerFunc, now time.Time) (*Service, *store.Store, int64) {
+	t.Helper()
+	ctx := context.Background()
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	dataStore, err := store.Open(ctx, filepath.Join(t.TempDir(), "media-hub.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { dataStore.Close() })
+	if _, err := dataStore.EnsureAdmin(ctx, "password-hash"); err != nil {
+		t.Fatal(err)
+	}
+	admin, _, err := dataStore.Admin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	codec, err := selection.NewCodec(base64.StdEncoding.EncodeToString([]byte("0123456789abcdef0123456789abcdef")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	service := NewService(
+		dataStore, search.NewService(transferSourceStub{}), codec,
+		emby.NewClient(server.URL, "emby-key", time.Second),
+		nil, config.Workflow{}, nil, nil, nil,
+	)
+	if !now.IsZero() {
+		frozen := now
+		service.now = func() time.Time { return frozen }
+	}
+	return service, dataStore, admin.ID
+}
+
+func insertVerifyingJob(t *testing.T, dataStore *store.Store, job store.TransferJob) store.TransferJob {
+	t.Helper()
+	ctx := context.Background()
+	if job.SelectionToken == "" {
+		job.SelectionToken = "selection-token"
+	}
+	if job.RequestHash == nil {
+		job.RequestHash = []byte("hash")
+	}
+	if job.SourceID == "" {
+		job.SourceID = "frame"
+	}
+	if job.CandidateID == "" {
+		job.CandidateID = "candidate"
+	}
+	if job.MediaType == "" {
+		job.MediaType = "movie"
+	}
+	if job.Title == "" {
+		job.Title = "Movie"
+	}
+	if job.CreatedAt == 0 {
+		job.CreatedAt = 1_700_000_000
+	}
+	created := job
+	created.State = "queued"
+	created.UpdatedAt = job.CreatedAt
+	if _, _, err := dataStore.CreateTransferJob(ctx, created); err != nil {
+		t.Fatal(err)
+	}
+	job.State = "verifying_playback"
+	job.UpdatedAt = job.CreatedAt + 1
+	if updated, err := dataStore.UpdateTransferJob(ctx, job, "queued", "setup verify"); err != nil || !updated {
+		t.Fatalf("prepare verify job: updated=%v err=%v", updated, err)
+	}
+	loaded, err := dataStore.TransferJob(ctx, job.UserID, job.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return loaded
+}
+
 func TestSanitizeSubtitleErrorStripsURLs(t *testing.T) {
 	got := sanitizeSubtitleError(errors.New("download failed https://assrt.net/v1/sub?token=abc pickcode=xyz"))
 	if got != "download failed" {

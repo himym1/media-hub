@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
-import { Archive, ArchiveRestore, CheckCircle2, CircleAlert, Clock3, ListTodo, RefreshCw, RotateCcw, Trash2 } from 'lucide-react'
+import { Archive, ArchiveRestore, CheckCircle2, CircleAlert, Clock3, ListTodo, RefreshCw, RotateCcw, Trash2, TriangleAlert } from 'lucide-react'
 import {
   deleteTransfer,
   getTransfer,
@@ -262,6 +262,7 @@ export function TransferQueue({ query }: TransferQueueProps) {
                 ))}
               </div>
               {detail.data.errorMessage ? <div className="task-error" role="alert"><CircleAlert size={17} /><span>{detail.data.errorMessage}</span></div> : null}
+              {detail.data.state === 'completed' && detail.data.warning ? <div className="task-warning" role="status"><TriangleAlert aria-hidden="true" size={17} /><span>{detail.data.warning}</span></div> : null}
               <dl className="task-facts"><div><dt>类型</dt><dd>{jobMediaTypeLabel(detail.data.mediaType)}</dd></div><div><dt>来源</dt><dd>{detail.data.source === 'share' ? '115分享' : detail.data.source}</dd></div><div><dt>创建</dt><dd>{timeFormatter.format(new Date(detail.data.createdAt))}</dd></div></dl>
               <div className="task-progress-heading"><strong>最近进度</strong><span>{detail.data.events.length} 条记录</span></div>
               {renderEvents(recentEvents)}
@@ -302,7 +303,7 @@ function TaskGroup({ label, jobs, selectedID, onSelect }: { label: string; jobs:
   return <section className="task-group"><div className="task-group-heading"><strong>{label}</strong><span>{jobs.length}</span></div>{jobs.map((job) => (
     <button aria-pressed={selectedID === job.id} className={selectedID === job.id ? 'task-row selected' : 'task-row'} key={job.id} onClick={() => onSelect(job.id)} type="button">
       <span className={`task-state-mark ${job.state}`} aria-hidden="true" />
-      <span className="task-copy"><strong>{transferTitle(job)}</strong><small>{job.source} · {timeFormatter.format(new Date(job.updatedAt))}</small>{job.errorMessage ? <small className="task-row-error">{job.errorMessage}</small> : null}</span>
+      <span className="task-copy"><strong>{transferTitle(job)}</strong><small>{job.source} · {timeFormatter.format(new Date(job.updatedAt))}</small>{job.errorMessage ? <small className="task-row-error">{job.errorMessage}</small> : null}{job.state === 'completed' && job.warning ? <small className="task-row-warning">{job.warning}</small> : null}</span>
       <span className={`state-chip ${job.state}`}>{jobStateLabel(job.state, job.source)}</span>
     </button>
   ))}</section>

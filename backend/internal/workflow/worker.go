@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path"
+	"sort"
 	"strings"
 	"time"
 
@@ -677,32 +678,122 @@ func (s *Service) findIndexedLibraryItem(ctx context.Context, job store.Transfer
 	return s.emby.FindIndexedItem(ctx, job.Title, job.MediaType, job.Year, job.TMDBID)
 }
 
+const (
+	playbackCheckWarning    = "播放验证未通过：无法读取播放信息，可在 Emby 中手动确认"
+	playbackNotReadyWarning = "播放验证未通过：媒体尚未具备播放信息"
+)
+
 func (s *Service) verifyPlayback(ctx context.Context, job store.TransferJob) error {
 	if job.MediaType == "adult" {
 		job.State = "completed"
 		job.NextAttemptAt = 0
 		job.ErrorCode = ""
 		job.ErrorMessage = ""
+		job.Warning = ""
 		return s.save(ctx, &job, "verifying_playback", "成人库按标题入库，跳过播放验证")
 	}
-	ready, err := s.emby.PlaybackReady(ctx, job.EmbyItemID)
+	itemID := job.EmbyItemID
+	if job.MediaType == "series" {
+		episodes, err := s.emby.Episodes(ctx, job.EmbyItemID)
+		if err != nil {
+			job.Attempts++
+			return s.retryPlaybackCheck(ctx, &job)
+		}
+		itemID = selectSeriesPlaybackEpisode(episodes, job)
+		if itemID == "" {
+			return s.playbackNotReady(ctx, &job)
+		}
+	}
+	ready, err := s.emby.PlaybackReady(ctx, itemID)
 	if err != nil {
 		job.Attempts++
-		return s.retryExternalStage(ctx, &job, "verifying_playback", "playback_check_failed", "无法读取播放信息")
+		return s.retryPlaybackCheck(ctx, &job)
 	}
 	job.Attempts = 0
 	if !ready {
-		if s.now().UTC().Sub(time.Unix(job.CreatedAt, 0).UTC()) > 24*time.Hour {
-			return s.fail(ctx, &job, "verifying_playback", "playback_not_ready", "媒体尚未具备播放信息", true, "verifying_playback")
-		}
-		job.NextAttemptAt = s.now().UTC().Add(syncPollDelay).Unix()
-		return s.save(ctx, &job, "verifying_playback", "")
+		return s.playbackNotReady(ctx, &job)
 	}
 	job.State = "completed"
 	job.NextAttemptAt = 0
 	job.ErrorCode = ""
 	job.ErrorMessage = ""
+	job.Warning = ""
+	job.Retryable = false
 	return s.save(ctx, &job, "verifying_playback", "播放信息已就绪")
+}
+
+// selectSeriesPlaybackEpisode 为剧集播放验证挑选分集。优先本次入库范围，否则取按季/集排序后的第一集。
+// Season、EpisodeStart、EpisodeEnd 为 0 时不限制对应维度。空 ID 不参与选择。
+func selectSeriesPlaybackEpisode(episodes []emby.Episode, job store.TransferJob) string {
+	candidates := make([]emby.Episode, 0, len(episodes))
+	for _, episode := range episodes {
+		if strings.TrimSpace(episode.ID) == "" {
+			continue
+		}
+		candidates = append(candidates, episode)
+	}
+	sort.SliceStable(candidates, func(i, j int) bool {
+		if candidates[i].Season != candidates[j].Season {
+			return candidates[i].Season < candidates[j].Season
+		}
+		if candidates[i].Episode != candidates[j].Episode {
+			return candidates[i].Episode < candidates[j].Episode
+		}
+		return candidates[i].ID < candidates[j].ID
+	})
+	for _, episode := range candidates {
+		if episodeInTransferRange(episode, job) {
+			return episode.ID
+		}
+	}
+	if len(candidates) == 0 {
+		return ""
+	}
+	return candidates[0].ID
+}
+
+func episodeInTransferRange(episode emby.Episode, job store.TransferJob) bool {
+	if job.Season != 0 && episode.Season != job.Season {
+		return false
+	}
+	if job.EpisodeStart != 0 && episode.Episode < job.EpisodeStart {
+		return false
+	}
+	if job.EpisodeEnd != 0 && episode.Episode > job.EpisodeEnd {
+		return false
+	}
+	return true
+}
+
+func (s *Service) retryPlaybackCheck(ctx context.Context, job *store.TransferJob) error {
+	if job.Attempts < maxAutomaticTries {
+		job.ErrorCode = "playback_check_failed"
+		job.ErrorMessage = "无法读取播放信息"
+		job.NextAttemptAt = s.now().UTC().Add(backoff(job.Attempts)).Unix()
+		return s.save(ctx, job, "verifying_playback", "等待自动重试")
+	}
+	return s.completePlaybackWarning(ctx, job, playbackCheckWarning)
+}
+
+func (s *Service) playbackNotReady(ctx context.Context, job *store.TransferJob) error {
+	job.Attempts = 0
+	if s.now().UTC().Sub(time.Unix(job.CreatedAt, 0).UTC()) > 24*time.Hour {
+		return s.completePlaybackWarning(ctx, job, playbackNotReadyWarning)
+	}
+	job.NextAttemptAt = s.now().UTC().Add(syncPollDelay).Unix()
+	return s.save(ctx, job, "verifying_playback", "")
+}
+
+// completePlaybackWarning 把播放验证终态记为完成，并写下警告；不再把任务标成失败。
+func (s *Service) completePlaybackWarning(ctx context.Context, job *store.TransferJob, warning string) error {
+	job.State = "completed"
+	job.ResumeState = ""
+	job.NextAttemptAt = 0
+	job.ErrorCode = ""
+	job.ErrorMessage = ""
+	job.Warning = warning
+	job.Retryable = false
+	return s.save(ctx, job, "verifying_playback", warning)
 }
 
 func (s *Service) retryExternalStage(

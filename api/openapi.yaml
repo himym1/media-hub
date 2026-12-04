@@ -2921,6 +2921,8 @@ components:
           type: string
         errorMessage:
           type: string
+        warning:
+          type: string
         retryable:
           type: boolean
         archived:

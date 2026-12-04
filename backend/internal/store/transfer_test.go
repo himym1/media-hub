@@ -136,6 +136,73 @@ func TestRetryTransferJobResetsAttempts(t *testing.T) {
 	}
 }
 
+func TestTransferJobWarningRoundTripAndRetryClearsIt(t *testing.T) {
+	ctx := context.Background()
+	dataStore, err := Open(ctx, filepath.Join(t.TempDir(), "media-hub.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dataStore.Close()
+	if _, err := dataStore.EnsureAdmin(ctx, "password-hash"); err != nil {
+		t.Fatal(err)
+	}
+	admin, _, err := dataStore.Admin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var column string
+	if err := dataStore.database.QueryRowContext(ctx, `SELECT name FROM pragma_table_info('transfer_jobs') WHERE name = 'warning'`).Scan(&column); err != nil || column != "warning" {
+		t.Fatalf("warning column = %q err=%v", column, err)
+	}
+	job := TransferJob{
+		ID: "job-warning", UserID: admin.ID, IdempotencyKey: "request_warning",
+		RequestHash: []byte("hash"), SelectionToken: "selection-token", SourceID: "frame",
+		CandidateID: "frame:item", Title: "Show", MediaType: "series", TMDBID: "321",
+		State: "queued", CreatedAt: 100, UpdatedAt: 100,
+	}
+	if _, _, err := dataStore.CreateTransferJob(ctx, job); err != nil {
+		t.Fatal(err)
+	}
+	created, err := dataStore.TransferJob(ctx, admin.ID, job.ID)
+	if err != nil || created.Warning != "" {
+		t.Fatalf("created warning=%q err=%v", created.Warning, err)
+	}
+	warning := "播放验证未通过：媒体尚未具备播放信息"
+	job.State = "completed"
+	job.Warning = warning
+	job.UpdatedAt = 110
+	if updated, err := dataStore.UpdateTransferJob(ctx, job, "queued", "验证警告"); err != nil || !updated {
+		t.Fatalf("update warning: updated=%v err=%v", updated, err)
+	}
+	loaded, err := dataStore.TransferJob(ctx, admin.ID, job.ID)
+	if err != nil || loaded.Warning != warning {
+		t.Fatalf("loaded warning=%q err=%v", loaded.Warning, err)
+	}
+	listed, err := dataStore.ListTransferJobs(ctx, admin.ID, 10, false)
+	if err != nil || len(listed) != 1 || listed[0].Warning != warning {
+		t.Fatalf("listed=%#v err=%v", listed, err)
+	}
+	job.State = "failed"
+	job.ResumeState = "verifying_playback"
+	job.Retryable = true
+	job.Warning = warning
+	job.UpdatedAt = 120
+	if updated, err := dataStore.UpdateTransferJob(ctx, job, "completed", "prepare retry"); err != nil || !updated {
+		t.Fatalf("prepare retry: updated=%v err=%v", updated, err)
+	}
+	retried, err := dataStore.RetryTransferJob(ctx, admin.ID, job.ID, time.Unix(200, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if retried.Warning != "" || retried.State != "verifying_playback" || retried.ErrorMessage != "" {
+		t.Fatalf("retried=%#v", retried)
+	}
+	cleared, err := dataStore.TransferJob(ctx, admin.ID, job.ID)
+	if err != nil || cleared.Warning != "" {
+		t.Fatalf("cleared warning=%q err=%v", cleared.Warning, err)
+	}
+}
+
 func TestRetryTransferUsesPersistedResumeStateAndRecoversDamagedSourceJob(t *testing.T) {
 	ctx := context.Background()
 	dataStore, err := Open(ctx, filepath.Join(t.TempDir(), "media-hub.db"))

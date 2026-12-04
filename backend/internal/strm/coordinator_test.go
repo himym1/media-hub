@@ -1,12 +1,18 @@
 package strm
 
 import (
+	"bytes"
 	"context"
+	"errors"
+	"log/slog"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"media-hub/backend/internal/config"
 	"media-hub/backend/internal/integration"
+	"media-hub/backend/internal/store"
 )
 
 type coordinatorSyncer struct {
@@ -93,5 +99,59 @@ func TestCoordinatorRejectsOverlappingLibrarySync(t *testing.T) {
 	time.Sleep(10 * time.Millisecond)
 	if syncer.calls != 0 {
 		t.Fatalf("calls=%d", syncer.calls)
+	}
+}
+
+type countingRefresher struct{ calls int }
+
+func (r *countingRefresher) RefreshLibrary(context.Context, string) error {
+	r.calls++
+	return nil
+}
+
+type noVideoSyncer struct{}
+
+func (noVideoSyncer) Sync(context.Context, Request) (Result, error) {
+	return Result{Scanned: 2, Folders: map[string]int64{"folder": 9}}, ErrNoVideos
+}
+
+func TestSyncOneLibraryTreatsNoVideosAsUnchanged(t *testing.T) {
+	ctx := context.Background()
+	dataStore, err := store.Open(ctx, filepath.Join(t.TempDir(), "media-hub.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dataStore.Close()
+	var logs bytes.Buffer
+	refresher := &countingRefresher{}
+	coordinator := NewCoordinator(dataStore, noVideoSyncer{}, sessionStub{}, nil, func() config.Workflow {
+		return config.Workflow{
+			SyncMode:      config.SyncModeBuiltin,
+			StrmBaseURL:   "https://media.example",
+			StrmRootMount: "/media",
+			Movie:         config.WorkflowTarget{DestinationID: "100", QMediaSyncTargetPath: "/media/电影", EmbyLibraryID: "15075"},
+		}
+	}, slog.New(slog.NewJSONHandler(&logs, nil)))
+	coordinator.UseLibraryRefresher(refresher)
+	_, err = coordinator.SyncLibrary(ctx, LibrarySyncInput{MediaType: "movie", Full: true})
+	if !errors.Is(err, ErrNoVideos) {
+		t.Fatalf("err=%v", err)
+	}
+	run, ok, err := dataStore.LatestSTRMSyncRun(ctx)
+	if err != nil || !ok {
+		t.Fatalf("run ok=%v err=%v", ok, err)
+	}
+	if run.Error != "" || run.Scanned != 2 {
+		t.Fatalf("run=%#v", run)
+	}
+	states, err := dataStore.STRMFolderStates(ctx, "/media/电影")
+	if err != nil || len(states) != 0 {
+		t.Fatalf("states=%v err=%v", states, err)
+	}
+	if refresher.calls != 0 {
+		t.Fatalf("refresh calls=%d", refresher.calls)
+	}
+	if !strings.Contains(logs.String(), `"failed":false`) {
+		t.Fatalf("log=%s", logs.String())
 	}
 }
