@@ -14,6 +14,7 @@ import com.mediahub.android.feature.services.ServicesViewModel
 import com.mediahub.android.feature.subscriptions.SubscriptionViewModel
 import com.mediahub.android.feature.subtitles.RemoteSubtitleViewModel
 import com.mediahub.android.feature.transfers.TransferViewModel
+import com.mediahub.android.feature.tv.TvHomeViewModel
 
 class MediaHubViewModelFactory(
     private val repository: MediaHubRepository,
@@ -35,6 +36,7 @@ class MediaHubViewModelFactory(
         modelClass.isAssignableFrom(ArchiveViewModel::class.java) -> ArchiveViewModel(repository) as T
         modelClass.isAssignableFrom(SubscriptionViewModel::class.java) -> SubscriptionViewModel(repository) as T
         modelClass.isAssignableFrom(RemoteSubtitleViewModel::class.java) -> RemoteSubtitleViewModel(repository) as T
+        modelClass.isAssignableFrom(TvHomeViewModel::class.java) -> TvHomeViewModel(repository) as T
         else -> throw IllegalArgumentException("Unknown ViewModel class")
     }
 }
