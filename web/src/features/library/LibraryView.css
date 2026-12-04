@@ -38,6 +38,7 @@
 }
 
 .scope-switch-btn {
+  min-width: 44px;
   min-height: 44px;
   padding: 0 10px;
   border: 0;
@@ -92,7 +93,9 @@
 .library-tab-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 12px;
   color: var(--text-muted);
@@ -949,6 +952,7 @@
 }
 
 .filter-pill {
+  min-width: 44px;
   min-height: 44px;
   padding: 0 12px;
   font-size: 12px;
