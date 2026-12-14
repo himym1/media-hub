@@ -16,7 +16,7 @@ on:
         default: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   release:
@@ -101,6 +101,17 @@ jobs:
           chmod 0444 "$manifest_tmp"
           mv -f "$apk_tmp" "$release_dir/$output"
           mv -f "$manifest_tmp" "$release_dir/latest.json"
+      # 同一 APK 也附到 GitHub Release，方便手机 / Android TV 首次安装；失败不阻断 NAS 镜像部署。
+      - name: Attach APK to GitHub Release
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.name }}
+          fail_on_unmatched_files: true
+          files: |
+            /volume1/docker/media-hub/releases/media-hub-${{ steps.version.outputs.code }}.apk
+            /volume1/docker/media-hub/releases/latest.json
       - name: Build amd64 image on NAS
         if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.skip_image != 'true' }}
         shell: bash

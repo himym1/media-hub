@@ -107,6 +107,8 @@ Media Hub 以一个镜像部署：Go API 同源提供 Web 静态资源，SQLite 
 
 GitHub tag workflow 生成签名 APK 和 `latest.json`。将两者放入 `releases/`，文件名保持 `media-hub-<versionCode>.apk`。App 使用 Bearer 会话下载，验证声明的大小和 SHA-256 后交给 Android Package Installer；系统仍要求用户确认，并需要为 Media Hub 授予“安装未知应用”权限。
 
+同一个 APK 和 `latest.json` 也会附到对应 tag 的 GitHub Release，供手机或 Android TV 首次安装时直接下载；手机与 TV 共用一个 APK。上传失败不阻断 NAS 部署，可用 `workflow_dispatch` 的 `skip_image=true` 补传。
+
 Android 签名密钥只保存在 GitHub Actions secrets 和离线备份中，不能提交到仓库或放入 Docker 镜像。所有后续 APK 必须使用同一签名密钥。
 
 ## Desktop release
